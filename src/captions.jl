@@ -1,7 +1,7 @@
 """
 Speech-to-text captions, from `WhisperRunner`.
 
-The fifth JuliaVision model in the editor, and the only one that produces TEXT
+The fifth MantleToolbox model in the editor, and the only one that produces TEXT
 rather than pixels — so it lands as an overlay on the sequence rather than an
 effect on a clip. That is also where it belongs semantically: a caption tracks
 what is being said across the whole timeline, and a cut underneath it changes

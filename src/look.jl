@@ -1,7 +1,7 @@
 """
 A learned colour grade, as a 3-D LUT (see `NeuralLUTRunner`).
 
-The fourth JuliaVision model in the editor. It is the cheapest of them to apply
+The fourth MantleToolbox model in the editor. It is the cheapest of them to apply
 and the odd one out in shape: the model looks at ONE frame and predicts a table,
 and that table then grades every frame of the shot. Predicting costs ~1.8 ms and
 applying ~0.8 ms at 4K, so re-predicting per frame would fit a 60 fps budget —

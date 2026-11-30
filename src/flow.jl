@@ -1,7 +1,7 @@
 """
 Optical-flow time interpolation, from `RIFERunner`.
 
-The sixth JuliaVision model in the editor, and the one that is not an effect at
+The sixth MantleToolbox model in the editor, and the one that is not an effect at
 all. Every other model decorates a frame; this one *invents* frames that the
 source does not have — which is what a slowed clip needs, and why it lives at the
 source pass rather than in the effect stack.

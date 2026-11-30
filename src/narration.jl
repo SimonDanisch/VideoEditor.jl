@@ -1,7 +1,7 @@
 """
 Spoken narration, from `KokoroRunner`.
 
-The seventh JuliaVision model in the editor, and the second that produces sound
+The seventh MantleToolbox model in the editor, and the second that produces sound
 rather than pixels — but unlike the captions it produces something the timeline
 has to PLAY and EXPORT, which is the whole difficulty. This editor has no
 audio-only clip: audio arrives with a video source and is mixed from the clip

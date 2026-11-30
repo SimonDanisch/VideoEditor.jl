@@ -54,7 +54,7 @@ outside it constructs a path into them.
 `""` until `videoeditor-demo` is bound, and the workload skips — which is what it
 already did on every machine without the media tree, now said out loud instead of
 looking like coverage. Binding it is `create_artifact` over a short clip and
-`bind_artifact!` with the release URL; `dev/JuliaVision/tools/make_artifacts.jl`
+`bind_artifact!` with the release URL; `dev/MantleToolbox.jl/tools/make_artifacts.jl`
 documents that flow and why the upload is a separate, deliberate step.
 """
 function editorassets()
