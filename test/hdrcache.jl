@@ -90,6 +90,30 @@ end
     @test_throws ErrorException VE.hdrpicture!(work, VE.uploadmaster!(work, frame), clip, 0)
 end
 
+@testset "the HDR glow surrounds what is above its threshold" begin
+    w, h = 96, 64
+    dark = VE.RGB{Float32}(0.2, 0.1, 0.05)
+    work = VE.HDRWork(Mantle.defaultbackend(), w, h)
+    glowing(lamp; kw...) = begin
+        img = fill(dark, w, h)
+        img[48, 32] = lamp
+        copyto!(work.image, img)
+        VE.glow!(work, VE.GlowEffect(; radius = 1, kw...))
+        Array(work.image)
+    end
+    @test all(==(dark), glowing(dark; threshold = 1))                 # nothing above it
+    @test all(==(dark), glowing(dark; threshold = 0, strength = 0))
+    img = glowing(VE.RGB{Float32}(50, 25, 0); threshold = 1, strength = 1)
+    red(x, y) = img[x, y].r - dark.r
+    @test red(49, 32) > red(51, 32) > red(60, 32) > 0                 # falls off
+    @test red(46, 32) ≈ red(50, 32) ≈ red(48, 30) ≈ red(48, 34)       # the same on all sides
+    @test red(49, 32) ≈ 2 * (img[49, 32].g - dark.g) rtol = 1.0e-3    # in the lamp's colour
+    @test img[49, 32].b == dark.b
+    # A lamp a thousand times the threshold floods no more than ten times it would.
+    @test glowing(VE.RGB{Float32}(1000, 1000, 1000))[49, 32].r < 10
+    VE.freework!(work)
+end
+
 @testset "HDR effects reuse the traced source master" begin
     build = Dict{String, Any}(
         "kind" => "rig", "rig" => Dict(

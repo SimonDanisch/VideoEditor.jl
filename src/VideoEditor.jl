@@ -193,7 +193,7 @@ export play!, pause!, step!
 export split!, deleteclip!, moveclip!, copyclip, copyclips!, pasteclips!,
        addsource!, saveproject, loadproject
 export ColorEffect, BlurEffect, SharpenEffect, MatteEffect, seteffect!
-export LinearGradeEffect, HDRDenoiseEffect, ToneMapEffect, sourcecache, cachedsourceframe
+export LinearGradeEffect, HDRDenoiseEffect, GlowEffect, ToneMapEffect, sourcecache, cachedsourceframe
 export OIDNDenoiseEffect, registerhdrdenoiser!
 export refreshguides!
 export MatteTrack, analyzematte!, applymatte!, registermatte!, seedmask,

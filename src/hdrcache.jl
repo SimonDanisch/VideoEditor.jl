@@ -84,6 +84,18 @@ struct HDRDenoiseEffect <: HDRFxOp
     iterations::Int
 end
 HDRDenoiseEffect(; strength = 1, iterations = 3) = HDRDenoiseEffect(Float32(strength), Int(iterations))
+"""
+    GlowEffect(; strength = 0.5, threshold = 1, radius = 0.2)
+
+The glow around what is brighter than `threshold`, as a lens and an eye show it: a tight one of
+`radius` percent of the picture's width and a faint one eight times as wide.
+"""
+struct GlowEffect <: HDRFxOp
+    strength::Float32
+    threshold::Float32
+    radius::Float32
+end
+GlowEffect(; strength = 0.5, threshold = 1, radius = 0.2) = GlowEffect(Float32(strength), Float32(threshold), Float32(radius))
 struct ToneMapEffect <: HDRFxOp
     mode::Int
     gamma::Float32
@@ -114,6 +126,16 @@ for (name, label, T, params, make, read) in (
             ],
             nt -> HDRDenoiseEffect(strength = nt.strength, iterations = round(Int, nt.iterations)),
             e -> (strength = Float64(e.strength), iterations = Float64(e.iterations)),
+        ),
+        (
+            :hdrglow, "HDR glow", GlowEffect,
+            [
+                FxParam(:strength, "Strength"; min = 0, max = 2, default = 0.5),
+                FxParam(:threshold, "Threshold"; min = 0, max = 10, default = 1),
+                FxParam(:radius, "Radius (% of width)"; min = 0.02, max = 2, default = 0.2),
+            ],
+            nt -> GlowEffect(; nt...),
+            e -> (strength = Float64(e.strength), threshold = Float64(e.threshold), radius = Float64(e.radius)),
         ),
         (
             :tonemap, "HDR display transform", ToneMapEffect,
@@ -244,6 +266,7 @@ hdrstep(s::HDRStage{<:Any, Nothing}, frame, e::ToneMapEffect) = HDRStage(s.work,
 hdrstep(s::HDRStage{<:Any, Nothing}, frame, e::LinearGradeEffect) = (lineargrade!(s.work.image, e); s)
 hdrstep(s::HDRStage{<:Any, Nothing}, frame, e::HDRDenoiseEffect) = (hdrdenoise!(s.work, frame, e); s)
 hdrstep(s::HDRStage{<:Any, Nothing}, frame, e::OIDNDenoiseEffect) = (oidn!(s.work, frame, e); s)
+hdrstep(s::HDRStage{<:Any, Nothing}, frame, e::GlowEffect) = (glow!(s.work, e); s)
 
 displaytransform(::HDRStage{<:Any, Nothing}) = ToneMapEffect()
 displaytransform(s::HDRStage{<:Any, ToneMapEffect}) = s.display
@@ -283,6 +306,59 @@ function oidn!(work::HDRWork, frame, e::OIDNDenoiseEffect)
     callback(work.scratch1, frame, work.image, e)
     hdrmix!(work.image, work.scratch1, e.strength)
     return work
+end
+
+"""
+Adds the glow of `e` to the radiance. What is above the threshold is blurred twice, the second
+time from the first, so the workspace's two scratch images are enough.
+"""
+function glow!(work::HDRWork, e::GlowEffect)
+    e.strength <= 0 && return work
+    img, light, half = work.image, work.scratch1, work.scratch2
+    backend, dims = KA.get_backend(img), size(img)
+    glowsource_kernel!(backend)(light, img, e.threshold; ndrange = dims)
+    σ = max(0.5f0, e.radius / 100 * dims[1])
+    for (width, share) in ((σ, 1.0f0), (sqrt(63.0f0) * σ, 0.25f0))
+        gauss_kernel!(backend)(half, light, width, 1, 0; ndrange = dims)
+        gauss_kernel!(backend)(light, half, width, 0, 1; ndrange = dims)
+        hdradd_kernel!(backend)(img, light, e.strength * share; ndrange = dims)
+    end
+    return work
+end
+
+# A lamp a hundred times above the threshold must not flood the picture: past ten the excess
+# counts ever less.
+@kernel function glowsource_kernel!(dst, @Const(src), threshold::Float32)
+    I = @index(Global, Cartesian)
+    @inbounds c = src[I]
+    lum = hdrluminance(c)
+    excess = max(lum - threshold, 0.0f0)
+    s = lum > 0.0f0 ? excess / (1.0f0 + excess / 10.0f0) / lum : 0.0f0
+    @inbounds dst[I] = RGB{Float32}(c.r * s, c.g * s, c.b * s)
+end
+
+@kernel function gauss_kernel!(dst, @Const(src), σ::Float32, dx::Int, dy::Int)
+    x, y = @index(Global, NTuple)
+    w, h = size(src)
+    r = ceil(Int, 3σ)
+    tr = 0.0f0; tg = 0.0f0; tb = 0.0f0; total = 0.0f0
+    for k in -r:r
+        xx = x + k * dx
+        yy = y + k * dy
+        weight = exp(-Float32(k * k) / (2 * σ * σ))
+        total += weight
+        (1 <= xx <= w && 1 <= yy <= h) || continue
+        @inbounds c = src[xx, yy]
+        tr += weight * c.r; tg += weight * c.g; tb += weight * c.b
+    end
+    @inbounds dst[x, y] = RGB{Float32}(tr / total, tg / total, tb / total)
+end
+
+@kernel function hdradd_kernel!(img, @Const(light), s::Float32)
+    I = @index(Global, Cartesian)
+    @inbounds a = img[I]
+    @inbounds b = light[I]
+    @inbounds img[I] = RGB{Float32}(a.r + s * b.r, a.g + s * b.g, a.b + s * b.b)
 end
 
 # The B3-spline taps of the à-trous filter, one row of the 5×5 kernel.

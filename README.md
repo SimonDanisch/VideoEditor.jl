@@ -198,7 +198,7 @@ isn't available (`Player(...; audiopreview = false)` disables it).
 
 Raytraced scenes also retain a separate, lossless Float32 HDR source master
 with albedo, normal, depth and coverage planes and separate raster overlays.
-`LinearGradeEffect`, `HDRDenoiseEffect` and `ToneMapEffect` operate
+`LinearGradeEffect`, `HDRDenoiseEffect`, `GlowEffect` and `ToneMapEffect` operate
 non-destructively before the display-referred GPU chain. Effect changes dirty
 only derived track/composite frames, not the traced source. The source master
 and its mutation metadata persist alongside the project.
