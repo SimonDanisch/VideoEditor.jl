@@ -19,7 +19,8 @@ and weak dependencies as the active manifest resolved them, each pinned.
     one that follows a branch is refused (the branch moves).
   - A registered package gets an exact `[compat]` version, and so does Julia.
     Compat cannot name a build (a JLL's `+2`); JLLs are always pinned by
-    `[sources]` at their release tags, independently of registry freshness.
+    `[sources]` to the git tree the manifest records, independently of registry
+    freshness, and so is any package with a newer build of the same version.
   - The environment's package preferences come along, as `[preferences]`.
 
 With `portable = false`, developed packages are `path` sources instead, and a
@@ -60,15 +61,12 @@ function farmenvironment(roots; project::AbstractString = Base.active_project(),
             version = VersionNumber(entry["version"])
             compat[name] = "=" * string(VersionNumber(version.major, version.minor, version.patch))
             # Registry freshness must not change a job's identity: even the
-            # currently newest JLL build gets an explicit immutable release tag.
+            # currently newest JLL build is pinned to its code.
             repo = endswith(name, "_jll") ? registeredrepository(entry["uuid"]) : newerbuild(entry["uuid"], version)
             endswith(name, "_jll") && repo === nothing &&
                 push!(problems, "$name: no registered repository for its exact build")
-            if repo !== nothing
-                endswith(name, "_jll") ||
-                    push!(problems, "$name $version is not the newest build of its version, and only a JLL's tag can be named")
-                sources[name] = Dict{String, Any}("url" => repo, "rev" => "$(chopsuffix(name, "_jll"))-v$version")
-            end
+            # The tree, not the release tag: some registered builds have no tag.
+            repo === nothing || (sources[name] = Dict{String, Any}("url" => repo, "rev" => entry["git-tree-sha1"]))
         end
     end
     isempty(problems) || error("the farm can only render code a worker can fetch:\n  " * join(problems, "\n  "))
@@ -83,13 +81,27 @@ function farmenvironment(roots; project::AbstractString = Base.active_project(),
     return env
 end
 
+"""
+    registryentries(uuid) -> Vector{Pkg.Registry.PkgInfo}
+
+What each reachable registry that has the package `uuid` says about it.
+"""
+function registryentries(uuid::AbstractString)
+    found = [(registry, get(registry, Base.UUID(uuid), nothing)) for registry in Pkg.Registry.reachable_registries()]
+    return [registryinfo(registry, entry) for (registry, entry) in found if entry !== nothing]
+end
+
+# Julia 1.13 reads a package's files through its registry; before, an entry held them.
+@static if VERSION >= v"1.13-"
+    registryinfo(registry, entry) = Pkg.Registry.registry_info(registry, entry)
+else
+    registryinfo(registry, entry) = Pkg.Registry.registry_info(entry)
+end
+
 "The repository of a registered package, without depending on available build versions."
 function registeredrepository(uuid::AbstractString)
-    for registry in Pkg.Registry.reachable_registries()
-        entry = get(registry, Base.UUID(uuid), nothing)
-        entry === nothing || return Pkg.Registry.registry_info(entry).repo
-    end
-    return nothing
+    entries = registryentries(uuid)
+    return isempty(entries) ? nothing : first(entries).repo
 end
 
 """The package preferences an environment sets: its Project.toml's `[preferences]` and its `LocalPreferences.toml`."""
@@ -127,11 +139,8 @@ of `version` (same major, minor and patch) than it; `nothing` otherwise.
 """
 function newerbuild(uuid::AbstractString, version::VersionNumber)
     isempty(version.build) && return nothing
-    for registry in Pkg.Registry.reachable_registries()
-        entry = get(registry, Base.UUID(uuid), nothing)
-        entry === nothing && continue
-        info = Pkg.Registry.registry_info(entry)
-        same(v) = (v.major, v.minor, v.patch) == (version.major, version.minor, version.patch)
+    same(v) = (v.major, v.minor, v.patch) == (version.major, version.minor, version.patch)
+    for info in registryentries(uuid)
         any(v -> same(v) && v > version, keys(info.version_info)) && return info.repo
     end
     return nothing

@@ -66,13 +66,13 @@ gitin(dir, args...) = run(pipeline(`git -C $dir -c user.email=farm@test -c user.
         @test pinned["sources"]["Probe"] == Dict("url" => remote, "rev" => head, "subdir" => "Probe")
         @test pinned["compat"]["Rexported"] == "=2.3.4"          # a build number cannot be a compat entry
         # …so a JLL whose build is not its version's newest (1.6.59+1 is registered)
-        # is pinned at its release tag
+        # is pinned to its git tree
         @test pinned["compat"]["libpng_jll"] == "=1.6.59"
         @test pinned["sources"]["libpng_jll"] ==
-              Dict("url" => "https://github.com/JuliaBinaryWrappers/libpng_jll.jl.git", "rev" => "libpng-v1.6.59+0")
+              Dict("url" => "https://github.com/JuliaBinaryWrappers/libpng_jll.jl.git", "rev" => "32781be40fe86735af02eae0dd22754e4b5f779d")
         # Always pin the build, including when this registry has no newer one.
         @test pinned["sources"]["pocl_standalone_jll"] ==
-              Dict("url" => "https://github.com/JuliaBinaryWrappers/pocl_standalone_jll.jl.git", "rev" => "pocl_standalone-v7.2.2+11")
+              Dict("url" => "https://github.com/JuliaBinaryWrappers/pocl_standalone_jll.jl.git", "rev" => "08415d7a450af8e59727af27bec9e9e61aa75944")
         @test pinned["compat"]["julia"] == "=$(VERSION.major).$(VERSION.minor).$(VERSION.patch)"
         @test !haskey(pinned["deps"], "Dates")                   # standard libraries come with Julia
         @test pinned["preferences"]["Probe"]["quality"] == "high"
