@@ -21,7 +21,7 @@ ENV["XDG_RUNTIME_DIR"] = get(ENV, "XDG_RUNTIME_DIR", "/run/user/1000")
 using VideoEditor, GLMakie, Makie
 import VideoEditor as VE
 
-source  = "/windows/Users/sdani/Cloudi/giffers/20260708_160827.mp4"
+source  = ENV["VIDEOEDITOR_FOOTAGE"]
 offsets = [0, 10, 30, 60, 120, 180, 240]   # frames past a keyframe
 reps    = 5
 

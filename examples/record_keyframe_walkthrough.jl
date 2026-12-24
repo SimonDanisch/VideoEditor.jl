@@ -39,7 +39,7 @@ fig.scene.events.hasfocus[] = false
 
 # off-camera: a short working clip so the ramp reads quickly
 seq.clips[1].src_out = min(seq.clips[1].src_out, 240)
-VE.refreshedit!(player)
+VE.redraw!(player)
 player.playhead[] = 0
 T = (seq.clips[1].src_out - seq.clips[1].src_in) / seq.framerate   # clip length (s)
 

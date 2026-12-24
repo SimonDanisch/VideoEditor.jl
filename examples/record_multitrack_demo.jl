@@ -38,7 +38,7 @@ half = max(VE.seqlength(seq) ÷ 2, 30)
 top = VE.split!(seq, half)
 VE.seteffect!(top, VE.ColorEffect(saturation = 1.8f0, temperature = 0.5f0))
 VE.seteffect!(top, VE.OpacityEffect(0.5f0))     # `effects` holds FxSlots, not effects
-VE.refreshedit!(player)
+VE.redraw!(player)
 player.playhead[] = 0
 
 # ------------------------------------------------------------------ helpers

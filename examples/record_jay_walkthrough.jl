@@ -28,7 +28,7 @@ isdefined(Main, :FakeInteraction) ||
 using .FakeInteraction: Wait, MouseTo, LeftClick, LeftDown, LeftUp, Lazy,
                         KeyPress, KeyDown, KeyUp
 
-const SOURCE  = "/home/simon/Videos/test-jay-gpu.mp4"
+const SOURCE  = ENV["VIDEOEDITOR_FOOTAGE"]
 const MEDIA   = normpath(joinpath(@__DIR__, "..", "..", "..", "media"))
 const PROXY   = joinpath(MEDIA, "jay_proxy.mp4")
 const RAW_MP4 = joinpath(tempdir(), "jay_raw.mp4")

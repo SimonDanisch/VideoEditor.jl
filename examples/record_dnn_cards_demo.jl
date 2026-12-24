@@ -40,7 +40,7 @@ Makie.disconnect!(player.screen, Makie.mouse_position)
 fig.scene.events.hasfocus[] = false
 
 seq.clips[1].src_out = 180
-VE.refreshedit!(player)
+VE.redraw!(player)
 player.fxwidgets[:fxlistrefresh]()
 player.playhead[] = 0
 

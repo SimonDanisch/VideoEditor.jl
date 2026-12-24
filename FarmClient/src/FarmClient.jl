@@ -1,8 +1,8 @@
 """
 Offer this machine's GPUs to a VideoEditor render farm:
 
-    julia -m FarmClient all 192.168.178.92:7600
-    julia -m FarmClient 7900,NVIDIA 192.168.178.92:7600
+    julia -m FarmClient all 192.168.1.20:7600
+    julia -m FarmClient 7900,NVIDIA 192.168.1.20:7600
 
 The first argument picks the GPUs: `all` of them, or a comma-separated list of
 GPU indices or parts of their names. The second is the farm server the editor

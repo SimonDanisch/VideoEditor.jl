@@ -1,4 +1,4 @@
-# How fast do playback and seeking ACTUALLY feel, on the clip Simon edits?
+# How fast do playback and seeking ACTUALLY feel, on real footage?
 #
 # Three traps this is built around, each of which produced a confident wrong
 # number before:
@@ -31,7 +31,7 @@ ENV["XDG_RUNTIME_DIR"] = get(ENV, "XDG_RUNTIME_DIR", "/run/user/1000")
 using VideoEditor, GLMakie, Makie
 import VideoEditor as VE
 
-source = "/windows/Users/sdani/Cloudi/giffers/20260708_160827.mp4"   # 1080x1920, 60 fps
+source = ENV["VIDEOEDITOR_FOOTAGE"]   # 1080x1920, 60 fps
 nplay  = 240      # sequential frames per playback sample
 nseek  = 40       # scattered frames per seek sample
 
@@ -146,13 +146,13 @@ end
 
 sample("1 clip", seq)
 
-# The case Simon actually hit: a CLONE of the same clip, overlapping. At the SAME
+# The case that came up in use: a CLONE of the same clip, overlapping. At the SAME
 # source position the two read heads want the same frames, so `readerkey` shares
 # one — the arrangement its docstring says is faster to share.
 base = seq.clips[1]
 clone = VE.copyclip(base; start = base.start, track = 2)
 push!(seq.clips, clone)
-VE.refreshedit!(p)
+VE.redraw!(p)
 sleep(2.0)
 sample("2 clips, same position", seq)
 
@@ -161,7 +161,7 @@ sample("2 clips, same position", seq)
 # ring for every frame. This is the case that has to justify the split.
 clone.src_in += 4 * VE.GPU_STREAM_CAPACITY
 clone.src_out += 4 * VE.GPU_STREAM_CAPACITY
-VE.refreshedit!(p)
+VE.redraw!(p)
 sleep(2.0)
 sample("2 clips, far apart", seq)
 

@@ -28,7 +28,7 @@ VE.installdepth!(); VE.installlook!()
 
 # NO Player: a bare engine, so nothing contends with its GPU workers.
 engine = VE.FxEngine(VE.Mantle.defaultbackend())
-src  = VE.VideoSource("/sim/Programmieren/VideoEdit/media/demo_loop.mp4")
+src  = VE.VideoSource(joinpath(@__DIR__, "..", "..", "..", "media", "demo_loop.mp4"))
 clip = VE.Clip(src, 0, 16, 0, (0.0, 0.0, 1.0, 1.0), 1.0)
 FRAME = 4
 # `framereader` renders the clip THROUGH its effect graph — its own docstring

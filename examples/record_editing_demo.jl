@@ -33,7 +33,7 @@ fig.scene.events.hasfocus[] = false
 
 seq.clips[1].src_out = 240
 player.fxwidgets[:exportpath][] = EXPORTED   # preset off-camera → no blocking save dialog
-VE.refreshedit!(player)
+VE.redraw!(player)
 player.playhead[] = 0
 
 # ------------------------------------------------------------------ helpers

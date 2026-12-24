@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lavapipe tests (Julia ${{ matrix.julia }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        julia: ['1.12', '1.13']
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install the Vulkan loader and a virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libvulkan1 xauth xvfb
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: ${{ matrix.julia }}
+      - uses: julia-actions/cache@v2
+      - name: Fetch Makie's mouse and keyboard helpers
+        run: |
+          curl --fail --show-error --silent --location --retry 3 \
+            https://raw.githubusercontent.com/MakieOrg/Makie.jl/sd/breaking-gui/docs/fake_interaction.jl \
+            -o "$RUNNER_TEMP/fake_interaction.jl"
+          echo "MAKIE_FAKE_INTERACTION=$RUNNER_TEMP/fake_interaction.jl" >> "$GITHUB_ENV"
+      - name: Install dependencies
+        run: julia --project=test --color=yes -e 'using Pkg; Pkg.instantiate()'
+      - name: Run tests
+        run: xvfb-run -a -s "-screen 0 1920x1200x24" julia --project=test --threads=4 --color=yes test/runtests.jl

@@ -65,7 +65,7 @@ isdefined(Main, :FakeInteraction) ||
 using .FakeInteraction: Wait, WaitUntil, QuietUntil, MouseTo, LeftClick, LeftDown, LeftUp,
                         Lazy, KeyPress, KeyDown, KeyUp, Scroll
 
-const SOURCE   = "/home/simon/Videos/test-jay-gpu.mp4"   # named jay; it is a hooded crow
+const SOURCE   = ENV["VIDEOEDITOR_FOOTAGE"]   # named jay; it is a hooded crow
 const MEDIA    = normpath(joinpath(@__DIR__, "..", "..", "..", "media"))
 const PROXY    = joinpath(MEDIA, "crow_proxy.mp4")
 const RAW_MP4  = joinpath(tempdir(), "crow_raw.mp4")

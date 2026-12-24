@@ -9,7 +9,7 @@
 #                   y = 0..1 track span), or parent = player.previewaxis
 #   • wire events:  ontool!(ctx, observable) do … end   (auto-removed)
 #   • act:          the same editing API the editor uses (snapshot! for undo,
-#                   then mutate clips / addtransition! / effects, refreshedit!)
+#                   then mutate clips / addtransition! / effects, redraw!)
 
 using VideoEditor
 import VideoEditor as VE
@@ -62,7 +62,7 @@ registertool!(:gapcloser, "Close gaps",
             end
             VE.prunetransitions!(seq)
             VE.setstatus!(player, "gap closed ($(round((g1 - g0) / fps, digits = 2))s) — Ctrl+Z undoes")
-            VE.refreshedit!(player)
+            VE.redraw!(player)
             refresh()
             return Consume(true)
         end

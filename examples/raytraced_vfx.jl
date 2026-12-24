@@ -36,8 +36,8 @@ using RayMakie, Hikari, Makie, GLMakie, GeometryBasics, Colors, FileIO
 using FixedPointNumbers: N0f8
 import VideoIO
 
-source  = "/windows/Users/sdani/Cloudi/giffers/20260708_160827.mp4"
-outpath = "/sim/Programmieren/VideoEdit/media/rt_vfx.mp4"
+source  = ENV["VIDEOEDITOR_FOOTAGE"]
+outpath = joinpath(@__DIR__, "..", "..", "..", "media", "rt_vfx.mp4")
 skip    = 90       # frames to run into the clip before starting
 nframes = 150      # frames to render
 outsize = (960, 540)   # (H, W) of the output

@@ -15,8 +15,8 @@ using Makie, RayMakie, GeometryBasics, FileIO, Colors, Printf
 import FFMPEG_jll
 import Makie: Point3f, Vec3f, RGBf
 
-const WD  = "/sim/Programmieren/VideoEdit/media/lego_world"
-const OUT = "/sim/Programmieren/VideoEdit/media/lego_world_bg.mp4"
+const WD  = joinpath(@__DIR__, "..", "..", "..", "media", "lego_world")
+const OUT = joinpath(@__DIR__, "..", "..", "..", "media", "lego_world_bg.mp4")
 const W, H, N, FPS = 1920, 1080, 180, 60
 
 # The camera BOTH layers use. Closer than the figure clip's original

@@ -37,7 +37,7 @@ Makie.disconnect!(player.screen, Makie.mouse_position)
 fig.scene.events.hasfocus[] = false
 
 seq.clips[1].src_out = 90
-VE.refreshedit!(player)
+VE.redraw!(player)
 player.playhead[] = 0
 player.timeline.selected[] = 1
 VE.opendock!(player, :effects)

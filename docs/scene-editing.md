@@ -7,37 +7,27 @@ The selected shot is named in the inspector; its source markers follow trims and
 Scene/Colour/Speech navigation and effect search stay visible above the scrolling
 controls, including when an actor's acting section is long.
 
-For CrawCity's complete Odyssee movie, run
-`include("tools/odyssee_editor_start.jl")` from its normal Julia environment.
-This opens `renders/odyssee_videoeditor/odyssee_editable.videoedit`: all 74 shots,
-34 approved spoken takes and the effects bed. Use **Camera**, **Animation** or
-**Light**, then choose the actor or light in the object menu inside
-**Camera, animation & light**. Its menu lists the selected category so you do not
-have to search through unrelated scene objects. Use **Colour** for grading. The dialogue lane above
-the picture clips shows spoken words: click a block to edit that line, or use
-**Speech** for the searchable spoken-line picker. Zoom in to read shorter takes.
-The launcher starts with the camera inspector and the first twelve seconds visible.
-Save with **Ctrl+S**. Keep a separate project copy when experimenting with takes.
+Use **Camera**, **Animation** or **Light**, then choose the actor or light in the object
+menu inside **Camera, animation & light**. Its menu lists the selected category so you do
+not have to search through unrelated scene objects. Use **Colour** for grading. The
+dialogue lane above the picture clips shows spoken words: click a block to edit that line,
+or use **Speech** for the searchable spoken-line picker. Zoom in to read shorter takes.
+Save with **Ctrl+S**.
 
-Odyssee uses **RayMakie's raster mode** for editing and raytracing for finished
-and farm output. Both use the same scene recipe and saved edits. In
-**Rendering → Preview**, `rasterize` controls the preview mode; the Bake settings
-keep `rasterize=false` and the finished sample count. Raster previews draw once
-per edit and remain idle when nothing changes.
+A scene can be edited with **RayMakie's raster mode** and raytraced for finished and farm
+output; both use the same scene and saved edits. In **Rendering → Preview**, `rasterize`
+controls the preview mode; the Bake settings keep `rasterize=false` and the finished
+sample count. Raster previews draw once per edit and remain idle when nothing changes.
 
 The footer's **Preview** menu offers Full, Half and Quarter resolution for
 RayMakie scenes in either mode. Half halves each dimension; Quarter quarters each dimension.
 The GPU scales the picture back to the project canvas before applying effects,
 so grading, crop coordinates and effect sizes keep their usual meaning. This is
 a session preference: it does not change the saved project, Undo history or final
-export resolution. Other scene backends keep their native resolution. The
-Odyssee launcher starts at Half; choose Full to inspect fine details.
+export resolution. Other scene backends keep their native resolution.
 
 Recipes may also reduce expensive geometry through their optional `preview!`
-callback. Odyssee uses the same waves and whirlpool with a coarser sea grid:
-720,000 triangles at Full, 180,000 at Half and 45,000 at Quarter. Full preview
-and finished output restore the original grid. Reduced previews are approximate
-and should be checked at Full when judging small surface details.
+callback (see below). Check at Full when judging small surface details.
 
 Resolution changes reuse the live scene and renderer. Rebuilding a scene at a
 different canvas size also reuses its loaded recipe builder within that open
@@ -97,8 +87,7 @@ tracks and recorded inputs themselves; recipes do not supply activity callbacks.
 
 Press **Camera** or **Animation**, then choose an object in the menu. Type positions,
 targets, rotations in degrees, and scales directly into the numeric fields. The
-object filter finds actors and their properties. The movie's actor groups move
-their body, face and attached parts together.
+object filter finds actors and their properties.
 
 An untouched property follows its scene's default value or recorded input. Editing a
 property replaces that component with a constant for the selected shot. Press
@@ -110,17 +99,6 @@ The recipe supplies the original animation. Inspector edits and keys override
 individual properties while untouched properties continue to follow it. Save
 normally to retain overrides, keyframes and grading. The render farm reads the
 same saved edit.
-
-Odyssee also exposes an **acting** section for each actor. **Animation time** is
-the actor's source clock in seconds: a constant freezes its performance, while
-keys retime it independently of the camera and other actors. **Local position**,
-**Yaw/Lean/Roll degrees**, **Grow** and **Squash** change the performance inside
-the actor's ship/parent coordinates. The object's ordinary transform controls
-then apply in world coordinates. **Ship · acting** moves the ship together with
-its crew and onboard cameras; **Rock strength** controls its rocking motion. Painted-face actors also expose eyes, gaze,
-brows, mouth, smile, tears and reaction expressions. Edited expressions are
-painted exactly into the small face texture; the movie's existing face atlas is
-reused when no expression is overridden. Reset restores following the original.
 
 ## Light
 
@@ -180,7 +158,7 @@ editing group. Camera controls are offered automatically for a 3D camera.
 A recipe names its actual plots; animate their native properties:
 
 ```julia
-mesh!(scene, geometry; name=:actor)
+mesh!(scene, geometry; label="actor")
 return (scene=scene,)
 # In the project builder:
 keyframes!(clip, "actor.rotation[3]", [0=>0.0, 48=>180.0]; ease=:smooth)
@@ -198,8 +176,7 @@ applying parameters, including when the playhead stays still. A scale of `1.0` m
 the original scene detail; exact output always requests it. Keep this callback
 separate from saved artistic parameters and do not change recipe arguments.
 
-Speech editing
---------------
+## Speech editing
 
 Click a spoken-text block in the dialogue lane to open its line inspector and
 seek to that time. The lane follows cuts, gaps and retiming of anchored takes.
@@ -219,19 +196,8 @@ do not require loading a speech model.
 Applications register lazy providers with `registerspeechmodel!(:name, label,
 synthesize; direction=true, reference=true)`. `synthesize(narration)` returns
 finite mono samples and a positive sample rate. Julia Pkg environments and model
-installation remain separate from a render job. The Odyssee launcher reuses its
-existing VoxCPM2 and Fish workers; switching models releases the previous worker.
+installation remain separate from a render job.
 
 A `Narration` can anchor to a picture `ClipSource`. Its time is then source time:
 trimming, splitting, moving, ripple deleting and retiming the picture also cut and
 retime that voice. **Move here** detaches a line into a timeline voiceover.
-
-`odyssee_editable.videoedit` has 34 approved spoken takes plus an effects bed,
-using the original take gains, ramps and loudspeaker filters. This is the
-pre-master mix; the approved MP4 and original mixed-soundtrack project are retained.
-The scene recipe still owns captions and Rhubarb mouth cues. Changing spoken words
-or duration does not yet regenerate those visual cues automatically.
-Actor/camera transforms, local poses, actor clocks and facial-expression keys
-are editable in the UI. The recipe still defines the original choreography,
-animation layers, world construction and relationships between actors; the
-editor does not translate arbitrary Julia functions into original timeline keys.

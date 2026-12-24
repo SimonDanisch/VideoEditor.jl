@@ -1,4 +1,4 @@
-# Record the editor walkthrough at /sim/Programmieren/VideoEdit/media/editor_demo.mp4.
+# Record the editor walkthrough at media/editor_demo.mp4.
 #
 # =============================================================================
 # RULES for this script (same discipline as GeoChrono's record_demo.jl):
@@ -57,14 +57,14 @@ using .FakeInteraction: Wait, MouseTo, LeftClick, LeftDown, LeftUp, RightClick,
 # that the on-camera stabilization analysis finishes in a few seconds.
 demosource = joinpath(@__DIR__, "..", "..", "..", "media", "demo_source.mp4")
 if !isfile(demosource)
-    bird = "/windows/Users/sdani/Cloudi/giffers/20260708_160827.mp4"
+    bird = ENV["VIDEOEDITOR_FOOTAGE"]
     run(pipeline(`$(FFMPEG_jll.ffmpeg()) -y -ss 8 -t 16 -i $bird -vf scale=640:-2 -c:v libx264 -g 30 -crf 20 -preset fast -an $demosource`,
                  stdout = devnull, stderr = devnull))
 end
 # Second source for the drag & drop beat (same 60 fps, different aspect).
 demosource2 = joinpath(@__DIR__, "..", "..", "..", "media", "demo_source2.mp4")
 if !isfile(demosource2)
-    clip2 = "/windows/Users/sdani/Cloudi/giffers/a34Dyj7_460svvp9.mp4"
+    clip2 = ENV["VIDEOEDITOR_FOOTAGE2"]
     run(pipeline(`$(FFMPEG_jll.ffmpeg()) -y -t 6 -i $clip2 -vf scale=640:-2 -c:v libx264 -g 30 -crf 20 -preset fast -an $demosource2`,
                  stdout = devnull, stderr = devnull))
 end

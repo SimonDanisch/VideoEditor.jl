@@ -11,7 +11,7 @@ GLMakie.activate!(; visible = false, framerate = 30)
 
 dir = mktempdir()
 # 1. Kokoro SPEAKS a known sentence
-player0 = VE.Player("/sim/Programmieren/VideoEdit/media/demo_loop.mp4")
+player0 = VE.Player(joinpath(@__DIR__, "..", "..", "..", "media", "demo_loop.mp4"))
 sleep(3.0)
 said = "the quick brown fox jumps over the lazy dog"
 # through `addnarration!`, i.e. the analysis executor — calling `render!` on the

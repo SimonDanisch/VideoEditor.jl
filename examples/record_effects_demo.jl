@@ -36,7 +36,7 @@ fig.scene.events.hasfocus[] = false
 # off-camera: short clip + a neutral Color effect already in the stack (starts vivid-neutral)
 seq.clips[1].src_out = 180
 VE.seteffect!(seq.clips[1], VE.ColorEffect())   # `effects` holds FxSlots, not effects
-VE.refreshedit!(player)
+VE.redraw!(player)
 player.fxwidgets[:fxlistrefresh]()
 player.playhead[] = 0
 

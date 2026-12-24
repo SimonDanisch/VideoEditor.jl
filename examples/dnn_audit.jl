@@ -22,14 +22,14 @@ ENV["XDG_RUNTIME_DIR"] = get(ENV, "XDG_RUNTIME_DIR", "/run/user/1000")
 using VideoEditor, GLMakie, Makie
 import VideoEditor as VE
 GLMakie.activate!(; visible = false, framerate = 30)
-player = VE.Player("/sim/Programmieren/VideoEdit/media/demo_loop.mp4")
+player = VE.Player(joinpath(@__DIR__, "..", "..", "..", "media", "demo_loop.mp4"))
 fig = player.fig; resize!(fig, 1400, 900); sleep(4.0)
 Makie.disconnect!(player.screen, Makie.mouse_position)
 fig.scene.events.hasfocus[] = false
 seq = player.sequence; clip = seq.clips[1]
 clip.src_out = 16
 player.playhead[] = 4; player.timeline.selected[] = 1
-VE.refreshedit!(player); sleep(0.5)
+VE.redraw!(player); sleep(0.5)
 
 "Run one analysis and say plainly whether it produced anything."
 function probe(name, go, done)
