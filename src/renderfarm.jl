@@ -738,10 +738,10 @@ function renderfarm!(job::RenderJob, workers; frames = nothing, reuse = nothing,
     all(n -> 0 <= n < total, wanted) || error("invalid farm frame range")
     requested=length(wanted)
     reuse===nothing || (wanted = distinctframes(reuse, filter!(n->farmneedsframe(reuse,n),wanted); hdr=job.hdr))
-    # An atomic mkdir is a process-wide coordinator lock, including other editors.
-    lockdir = joinpath(dir, "coordinator.lock")
-    ispath(lockdir) && error("farm directory already has a coordinator: $lockdir")
-    mkdir(lockdir)
+    # One coordinator per job, other editors included. A running one keeps its
+    # lock fresh; one that was killed or lost power does not, and is replaced.
+    lease = trymkpidlock(joinpath(dir, "coordinator.pid"); stale_age = 30)
+    lease === false && error("another coordinator is rendering $dir (if it was just killed, try again in 3 minutes)")
     joined = FarmWorker[]                    # every worker that arrived: closed at the end
     try
         mkpath(joinpath(dir, "frames"))
@@ -869,7 +869,7 @@ function renderfarm!(job::RenderJob, workers; frames = nothing, reuse = nothing,
                 @warn "farm worker cleanup failed" worker = worker.name exception = e
             end
         end
-        rm(lockdir; recursive = true)
+        close(lease)
     end
 end
 

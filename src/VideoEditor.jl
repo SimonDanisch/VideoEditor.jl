@@ -24,6 +24,7 @@ import Artifacts
 import Base64
 import DSP
 import FFMPEG_jll
+using FileWatching.Pidfile: trymkpidlock
 import HTTP
 import JSON
 import KernelAbstractions as KA

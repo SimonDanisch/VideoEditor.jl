@@ -35,6 +35,33 @@ end
   end
 end
 
+@testset "a crashed coordinator does not lock its job" begin
+  mktempdir() do dir
+    job=VE.RenderJob(dir,"coordinator",(4,4),2,30.,string(VERSION),String[],String[],Dict{String,String}())
+    io=IOBuffer();VE.PNGFiles.save(io,fill(VE.RGB{VE.N0f8}(0,0,0),4,4));png=take!(io)
+    render=frames->[(frame=n,png=png,seconds=0.,layers=VE.FarmLayer[]) for n in frames]
+    lockfile=joinpath(dir,"coordinator.pid")
+    second=VE.FarmWorker("second",frames->begin
+        @test_throws r"another coordinator is rendering" VE.renderfarm!(job,[VE.FarmWorker("other",render)])
+        render(frames)
+    end)
+    @test VE.renderfarm!(job,[second];frames=0:0)["completed"]==1
+    @test !ispath(lockfile)
+    # Killed: its process is gone. Power loss: the file's content was never written.
+    dead=read(`$(Base.julia_cmd()) --startup-file=no -e "print(getpid())"`,String)
+    for (content,minutes) in ("$dead $(gethostname())"=>1,""=>3)
+        write(lockfile,content)
+        written=time()-60minutes
+        file=Base.Filesystem.open(lockfile,Base.Filesystem.JL_O_RDWR)
+        Base.Filesystem.futime(file,written,written)
+        close(file)
+        rm(joinpath(dir,"frames");recursive=true)
+        @test VE.renderfarm!(job,[VE.FarmWorker("resumed",render)])["completed"]==2
+        @test !ispath(lockfile)
+    end
+  end
+end
+
 @testset "partial streamed batches retain committed prefixes" begin
   mktempdir() do dir
     job=VE.RenderJob(dir,"partial",(4,4),20,30.,string(VERSION),String[],String[],Dict{String,String}())

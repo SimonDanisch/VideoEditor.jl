@@ -20,7 +20,6 @@ and package version. Jobs, environments and logs are kept under
 module FarmClient
 
 using Sockets, TOML, Tar, SHA
-using FileWatching.Pidfile: mkpidlock, PidlockedError
 
 include("wire.jl")
 
@@ -36,7 +35,7 @@ struct Client
     gpus::String
     root::String
     project::String
-    locks::Dict{String, ReentrantLock}   # per job and per environment: one task unpacks or installs it
+    locks::Dict{String, ReentrantLock}   # per job, environment and GPU: one task unpacks, installs or renders on it
     juliacmds::Dict{String, Cmd}         # Julia version => the command starting it
     guard::ReentrantLock
 end
@@ -45,7 +44,7 @@ function Client(gpus::AbstractString, address::AbstractString;
                 root::AbstractString = joinpath(homedir(), ".videoeditor", "farm"),
                 project::AbstractString = get(ENV,"VIDEOEDITOR_FARM_PROJECT",""))
     host, port = splitaddress(address)
-    foreach(d -> mkpath(joinpath(root, d)), ("jobs", "envs", "logs", "locks"))
+    foreach(d -> mkpath(joinpath(root, d)), ("jobs", "envs", "logs"))
     project=isempty(project) ? "" : abspath(project)
     isempty(project) || isfile(joinpath(project,"Project.toml")) || error("Missing application root: $project")
     return Client(host, port, String(gpus), root, project, Dict{String, ReentrantLock}(), Dict{String, Cmd}(),
@@ -303,24 +302,22 @@ closes it or the connection drops. A failure before that connection exists is
 the caller's to report; afterwards the server sees the connection end.
 """
 function slotsession(c::Client, id, key, gpu, julia, env, job, backends, packages; restarts = 20)
-    lease = try
-        mkpidlock(joinpath(c.root, "locks", "gpu$(gpu.index).pid"); wait = false)
-    catch e
-        e isa PidlockedError || rethrow()
-        error("$(gpu.name) is busy with another job")
-    end
-    logpath = joinpath(c.root, "logs", "$(first(key, 12))-gpu$(gpu.index).log")
-    log = open(logpath, "a")
+    # Held in memory, not in a file: a client that is killed or loses power
+    # leaves nothing behind that would keep its GPU out of the next job.
+    lease = namedlock(c, "gpu:$(gpu.index)")
+    trylock(lease) || error("$(gpu.name) is busy with another job")
     try
-        # A renderer that stops while the job runs (a GPU reset loses its device)
-        # is started again and joins the render anew.
-        for attempt in 0:restarts
-            attempt > 0 && @warn "the renderer on $(gpu.name) stopped while the job runs; starting it again" attempt
-            renderslot(c, id, key, gpu, julia, env, job, backends, packages, log, logpath) === :server && return
+        logpath = joinpath(c.root, "logs", "$(first(key, 12))-gpu$(gpu.index).log")
+        open(logpath, "a") do log
+            # A renderer that stops while the job runs (a GPU reset loses its device)
+            # is started again and joins the render anew.
+            for attempt in 0:restarts
+                attempt > 0 && @warn "the renderer on $(gpu.name) stopped while the job runs; starting it again" attempt
+                renderslot(c, id, key, gpu, julia, env, job, backends, packages, log, logpath) === :server && return
+            end
         end
     finally
-        close(log)
-        close(lease)
+        unlock(lease)
     end
 end
 

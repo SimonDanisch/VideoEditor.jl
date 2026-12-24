@@ -229,7 +229,7 @@ under `~/.videoeditor/farm` and reused; packages and compiled code live in the
 ordinary Julia depot. The first job on a machine installs and compiles, which
 takes minutes. A GPU that cannot be opened is reported and left out. Closing a
 GPU's worker, or a dropped connection, ends its renderer and frees the GPU; a
-lock file per GPU keeps two jobs from sharing one. A renderer whose device is
+client gives each GPU to one job at a time. A renderer whose device is
 lost (a GPU reset) reports the failed frame and ends; its client starts it
 again and the GPU joins the running render anew, its frames retried elsewhere
 meanwhile.
@@ -255,9 +255,9 @@ hash. Run `renderfarm!` again on the same job to resume.
 
 `pausefarm!(job.directory)` stops new dispatch after current frames finish.
 Remove `pause.requested` before resuming. `farmstatus` reads progress/errors;
-`frames/*.json` records worker and render time per frame. A directory lock prevents
-two coordinators from writing one job. After a coordinator process is killed,
-remove its stale `coordinator.lock` only after confirming it is no longer running.
+`frames/*.json` records worker and render time per frame. `coordinator.pid` keeps
+two coordinators from writing one job. After a coordinator is killed or its machine
+loses power, `renderfarm!` takes the job over by itself, within 3 minutes at most.
 
 Encoding requires every frame receipt, checks output dimensions and decoded frame
 count, checks audio presence when requested, and fully decodes the result before
