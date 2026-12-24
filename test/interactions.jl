@@ -221,6 +221,7 @@ end
             @test p.applytracks[]
             press(pos); release(); sleep(0.2)
             @test !p.applytracks[]
+            sleep(0.5)                            # a second click any sooner is a double click
             press(pos); release(); sleep(0.2)
             @test p.applytracks[]
             stabclose()
