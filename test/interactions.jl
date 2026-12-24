@@ -7,6 +7,10 @@ import VideoEditor.Makie as Makie
 using Statistics: mean
 using VideoEditor.Makie: Keyboard, Mouse, KeyEvent, MouseButtonEvent, Point2f
 
+# How many times longer than on a GPU a test waits: a software device computes the
+# models on the CPU, and a CI runner has four cores for them.
+const PATIENCE = VE.jobtimeout(VE.rungpusync(VE.Mantle.defaultbackend, VE.GPUWorker())) > 150 ? 12 : 1
+
 # A parameter BY NAME on whatever effect of `clip` declares it — the test-side
 # stand-in for the global index that used to answer this. Adds the effect when
 # the clip has none, because these tests animate a parameter to see what happens
@@ -136,7 +140,7 @@ end
         keypress(k) = (ev.keyboardbutton[] = KeyEvent(k, Keyboard.press);
                        ev.keyboardbutton[] = KeyEvent(k, Keyboard.release))
         waitfor(pred; s = 6) = (t0 = time();
-                                while !pred() && time() - t0 < s
+                                while !pred() && time() - t0 < s * PATIENCE
                                     sleep(0.1)
                                 end;
                                 pred())
@@ -460,10 +464,7 @@ end
             clip.motiontrack = nothing
             press(pv(0.5, 0.5)); release()       # modal closed by the start → click reaches the preview
             @test p.onpick === nothing
-            t0 = time()
-            while clip.motiontrack === nothing && time() - t0 < 15
-                sleep(0.1)
-            end
+            waitfor(() -> clip.motiontrack !== nothing; s = 15)
             clip.motiontrack === nothing &&
                 @info "objectlock debug" p.status[] p.stabinfo[] p.playhead[] length(p.sequence.clips)
             @test clip.motiontrack !== nothing
@@ -1918,7 +1919,7 @@ end
         @testset "a matte repair is visible and droppable" begin
             # Opening the matte tool earlier warms the propagation model on the
             # GPU worker, in the background: 67 s on the dev machine, past the
-            # 150 s `GPUWAIT` on legion-boi. Every frame this test presents queues
+            # 150 s `jobtimeout` on legion-boi. Every frame this test presents queues
             # behind it, so it waits for the worker first. A job posted now runs
             # after the warm-up: the queue is FIFO.
             idle = Threads.Atomic{Bool}(false)
@@ -3510,7 +3511,7 @@ end
             ev.mousebutton[] = MouseButtonEvent(Mouse.left, Mouse.release); sleep(0.3)
         end
         waitfor(pred; s = 60) = (t0 = time();
-                                 while !pred() && time() - t0 < s; sleep(0.05) end;
+                                 while !pred() && time() - t0 < s * PATIENCE; sleep(0.05) end;
                                  pred())
         VE.seek!(p, 0)
         @test VE.runcommand!(p, :add_bar)     # making the clip is not what is tested
@@ -3546,7 +3547,7 @@ end
         end
         click(ctr(go.layoutobservables.computedbbox[]))
         t0 = time()
-        while c.bake === nothing && time() - t0 < 60
+        while c.bake === nothing && time() - t0 < 60 * PATIENCE
             sleep(0.02)
         end
         watching[] = false

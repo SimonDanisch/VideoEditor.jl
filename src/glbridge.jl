@@ -129,8 +129,8 @@ function rungpusync(f::Function, w::GPUWorker)
         # queue (jobs posted faster than they run), or a live task still inside
         # one job (a driver wait, or a job that needs thread 1 while thread 1 is
         # here waiting for it).
-        time() - t0 > GPUWAIT && error(
-            "the GPU worker did not answer within $(GPUWAIT)s — " * stalldump(w) *
+        time() - t0 > w.timeout[] && error(
+            "the GPU worker did not answer within $(w.timeout[])s — " * stalldump(w) *
             (istaskfailed(w.task) ? "its task failed: $(sprint(showerror, Base.task_result(w.task)))" :
              istaskdone(w.task) ? "its task has exited, so nothing drains the queue any more" :
              "its task is alive and still inside a job") *
@@ -165,7 +165,7 @@ function stalldump(w::GPUWorker)
     path = joinpath(tempdir(), "videoeditor-gpu-stall-$(getpid()).txt")
     try
         open(path, "w") do io
-            println(io, "GPU worker stalled >", GPUWAIT, "s on thread ",
+            println(io, "GPU worker stalled >", w.timeout[], "s on thread ",
                     Threads.threadid(w.task), "; ", Base.n_avail(w.jobs), " job(s) queued behind it.")
             println(io, "Look for the task on that thread: it is the one inside the job.")
             flush(io)
@@ -180,18 +180,20 @@ function stalldump(w::GPUWorker)
 end
 
 """
-How long [`rungpusync`](@ref) waits for the GPU worker before giving up.
+    jobtimeout(device; gpu = 150.0, software = 1800.0) -> seconds
+
+How long [`rungpusync`](@ref) waits for one job on a worker of `device`.
 
 Finite, because the alternative is an editor that stops with nothing to look at,
-but long enough for a cold compile. At 30 s it fired on the first matte of a clip:
-that reaches SAM 2, whose first `coopmat_gemm!` launch has to be code-generated,
-and the stack dump showed `jl_compile_codeinst_now` in LLVM's `AsmPrinter` rather
-than a driver wait. Two GUI tests failed on it every run.
-
-Kept well above what a cold `Player` + SAM 2 path costs here (see the frozen
-kernel cache: the same route was ~97 s before it existed).
+but long enough for a cold compile: the first matte of a clip reaches SAM 2, whose
+first `coopmat_gemm!` launch has to be code-generated, about 97 s without the frozen
+kernel cache. A software device computes the models themselves on the CPU, where
+that matte takes minutes.
 """
-const GPUWAIT = 150.0
+function jobtimeout(device; gpu = 150.0, software = 1800.0)
+    name = Mantle.devicename(Mantle.todevice(device))
+    return any(d -> d.kind === :cpu && d.name == name, Mantle.devices()) ? software : gpu
+end
 
 function rungpusync(f::Function, player::Player)
     player.gpuworker === nothing && (player.gpuworker = GPUWorker())

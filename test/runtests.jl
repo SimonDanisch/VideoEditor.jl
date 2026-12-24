@@ -174,6 +174,22 @@ end
     @test !istaskdone(w.task)      # …because the worker itself survived
 end
 
+@testset "a job may take longer on a software device" begin
+    @test VE.jobtimeout(LVP) == 1800
+    @test VE.GPUWorker().timeout[] == 150
+end
+
+@testset "an edit prints in one short line each" begin
+    seq = Sequence(VideoSource(testvideo))
+    clip = seq.clips[1]
+    push!(clip.effects, VE.Effect(VE.BlurEffect(2)))
+    # They refer to each other, which used to print until the stack was full.
+    @test repr(seq) == "Sequence(1 clips at 30.0 fps)"
+    @test startswith(repr(clip), "Clip(\"test.mp4\", source frames ")
+    @test startswith(repr(last(clip.effects)), "Effect(:blur, ")
+    @test startswith(repr(first(last(clip.effects).params)), "Param(:")
+end
+
 @testset "decoded NV12 planes keep their rows" begin
     # What the source pass does with a GPU-decoded frame. The kernel indexes
     # `y[x, row]`, and a flat plane under `@inbounds` answers row one for every

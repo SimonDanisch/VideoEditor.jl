@@ -805,6 +805,13 @@ end
 Param{T}(name,label,curve,visible,range,input,view) where {T} =
     Param{T}(name,label,curve,visible,range,input,view,nothing,nothing)
 
+# A parameter, its effect, its clip and their sequence refer to each other through
+# their observables, so the default `show` of any of them never came to an end.
+function Base.show(io::IO, p::Param)
+    n = length(p.curve[].keys)
+    print(io, "Param(", repr(p.name), ", ", n, n == 1 ? " key)" : " keys)")
+end
+
 function Base.setproperty!(p::Param,name::Symbol,value)
     if name === :input && p.owner !== nothing
         sceneparam=any(fx.kind===:scene && any(x->x===p,fx.params) for fx in p.owner.effects)

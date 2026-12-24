@@ -375,8 +375,10 @@ don't touch the device from other threads in the same session.
 struct GPUWorker
     jobs::Channel{Function}
     task::Task
+    # Seconds a caller waits for one job, longer on a software device (`jobtimeout`).
+    timeout::Base.RefValue{Float64}
 
-    function GPUWorker()
+    function GPUWorker(; timeout = 150.0)
         jobs = Channel{Function}(8)
         # A job that throws must not take the worker with it. It used to: the
         # exception escaped the `for`, the task died, and because the channel
@@ -400,7 +402,7 @@ struct GPUWorker
         task.sticky = true
         ccall(:jl_set_task_tid, Cint, (Any, Cint), task, Threads.nthreads() - 1)
         schedule(task)
-        return new(jobs, task)
+        return new(jobs, task, Ref(timeout))
     end
 end
 
@@ -483,6 +485,7 @@ function Player(path::AbstractString; capacity::Integer = 64,
     # (see `GPUWorker`); analyses and effects run on it whichever lane plays back.
     worker = GPUWorker()
     backend = analysisbackend === nothing ? rungpusync(Mantle.defaultbackend, worker) : analysisbackend
+    worker.timeout[] = jobtimeout(backend)
     # an explicit analysis backend implies GPU playback — `gpupreview = false` opts out
     wantgpu = gpupreview === true || (gpupreview === nothing && analysisbackend !== nothing)
     # a project path opens the saved edit instead of a video

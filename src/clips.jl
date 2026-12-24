@@ -202,6 +202,9 @@ end
 Effect(id::Integer, kind::Symbol, enabled::Bool, params::Vector{Param}) =
     Effect(UInt64(id), kind, Observable(enabled), params, nothing, nothing)
 
+Base.show(io::IO, fx::Effect) =
+    print(io, "Effect(", repr(fx.kind), ", ", length(fx.params), " parameters", fx.enabled[] ? ")" : ", off)")
+
 """
     op(fx, frame = 0) -> FxOp
 
@@ -835,6 +838,15 @@ Sequence(clips::Vector{Clip}, framerate::Real, transitions::Vector{Transition},
          canvas::Union{Nothing, Tuple{Int, Int}}, trackheights::Vector{Float64}) =
     Sequence(clips, framerate, transitions, captions, narration, canvas, trackheights, 0)
 Sequence(source::ClipSource) = Sequence([Clip(source)], source.framerate)
+
+function Base.show(io::IO, clip::Clip)
+    name = basename(sourcepath(clip.source))
+    print(io, "Clip(", isempty(name) ? nameof(typeof(clip.source)) : repr(name), ", source frames ",
+          clip.src_in, ":", clip.src_out, " from ", clip.start, ", ", length(clip.effects), " effects)")
+end
+
+Base.show(io::IO, seq::Sequence) =
+    print(io, "Sequence(", length(seq.clips), " clips at ", seq.framerate, " fps)")
 
 editorof(seq::Sequence) = seq.editor
 
