@@ -841,8 +841,14 @@ end
     fmt = readchomp(`$(FFMPEG_jll.ffprobe()) -v error -select_streams v:0
                      -show_entries stream=pix_fmt -of csv=p=0 $out`)
     @test fmt == "yuv420p"
+    # Converted and tagged as BT.709. Untagged, players assume that for HD while
+    # ffmpeg had converted with BT.601: saturated reds and greens came out wrong.
+    @test readchomp(`$(FFMPEG_jll.ffprobe()) -v error -select_streams v:0
+                     -show_entries stream=color_space -of csv=p=0 $out`) == "bt709"
     reader = VideoIO.openvideo(out)
     early = read(reader)                    # clip 1 content (testsrc2)
+    original = VideoIO.openvideo(read, testvideo)
+    @test mean(mean(abs.(Float32.(getfield.(early, c)) .- Float32.(getfield.(original, c)))) for c in (:r, :g, :b)) < 0.015
     seek(reader, 5.0)
     late = read(reader)                     # clip 2 content (smpte bars)
     close(reader)

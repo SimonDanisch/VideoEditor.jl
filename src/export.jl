@@ -11,7 +11,8 @@ Keywords:
   the first clip's crop region in source pixels.
 - `framerate`: defaults to the sequence framerate.
 - `codec_name` / `encoder_options`: passed through to `VideoIO.open_video_out`
-  (default H.264, `crf=20, preset="medium"`).
+  (default H.264, `crf=20, preset="medium"`). The colours are converted and
+  tagged as BT.709: players assume it for HD, whatever ffmpeg converted with.
 - `pixel_format`: the encoded chroma layout, `yuv420p` by default. Left to
   ffmpeg it would be `yuv444p` — RGB in, so 4:4:4 is the "best match" and no
   chroma is thrown away — but that lands the file in H.264 *High 4:4:4
@@ -57,7 +58,8 @@ function exportvideo(path::AbstractString, seq::Sequence;
     fr = rationalize(Float64(framerate); tol = 1e-6)
     writer = VideoIO.open_video_out(videopath, RGB{N0f8}, (canvas[2], canvas[1]);
                                     framerate = fr, codec_name = codec_name,
-                                    encoder_options = encoder_options,
+                                    encoder_options = (; colorspace = "bt709", color_primaries = "bt709",
+                                                       color_trc = "bt709", color_range = "tv", encoder_options...),
                                     target_pix_fmt = pixel_format)
     try
         withfinalscenes(seq) do

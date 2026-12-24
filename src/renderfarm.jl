@@ -882,7 +882,7 @@ function workerchannel(workers)
     return pool
 end
 
-"Encode all committed timeline frames, mix the saved edit's audio, and verify the full decode."
+"Encode all committed timeline frames as BT.709, mix the saved edit's audio, and verify the full decode."
 function encodefarm!(dir::AbstractString, output::AbstractString; crf::Integer = 17,
                      preset::AbstractString = "slow", audio::Bool = true,
                      codec_name::AbstractString = "libx264")
@@ -903,6 +903,7 @@ function encodefarm!(dir::AbstractString, output::AbstractString; crf::Integer =
         flags = extension == ".mkv" ? `` : `-movflags +faststart`
         run(`$ff -v error -y -framerate $fps -start_number 0
              -i $(joinpath(dir, "frames", "%06d.png")) -frames:v $total
+             -vf scale=out_color_matrix=bt709:out_range=tv,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv
              -c:v $codec_name -preset $preset -crf $crf -pix_fmt yuv420p $flags $silent`)
         wantaudio = audio && (any(hasaudio, unique(audiopath(c.source) for c in seq.clips)) ||
                              any(n -> !isempty(n.samples), seq.narration))

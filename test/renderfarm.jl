@@ -112,6 +112,7 @@ Base.close(r::OwnedTestFrames) = (r.closed[] = true; nothing)
             meta = VE.JSON.parse(read(`$(VE.FFMPEG_jll.ffprobe()) -v error -show_streams -of json $mp4`, String))
             video = only(filter(s -> s["codec_type"] == "video", meta["streams"]))
             @test parse(Int, video["nb_frames"]) == 6
+            @test all(k -> video[k] == "bt709", ("color_space", "color_primaries", "color_transfer"))
             @test VE.hasaudio(mp4)
             @test isfile(VE.encodefarm!(job.directory, joinpath(dir, "movie.mkv"); preset="fast"))
 
