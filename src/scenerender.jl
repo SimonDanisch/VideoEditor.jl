@@ -516,8 +516,10 @@ Vulkan context belongs to the pinned GPU worker's thread (a `SubmitChannel` is
 single-writer) — and the composite runs on whichever thread owns the render
 engine, so caller and owner routinely differ. They meet here.
 
-Already on the right thread: straight through, no channel and no scheduler round
-trip — the export path, the bake and every headless test.
+A task pinned to the right thread runs `f` straight through, with no channel and no
+scheduler round trip: the export path, the bake and every headless test. One that only
+happens to be there (`Threads.@spawn`) may continue on another thread after any wait
+in `f`, so it hands `f` to a pinned task as well.
 
 Safe to call while the owning thread waits for the caller: the wait is a
 `take!`, which yields, so a pinned task runs while its waiter is blocked.
@@ -526,7 +528,7 @@ Safe to call while the owning thread waits for the caller: the wait is a
 long it may then run — see the comment on the wait.
 """
 function onthread(f::Function, tid::Int; startwithin::Real = 10.0)
-    Threads.threadid() == tid + 1 && return f()
+    current_task().sticky && Threads.threadid() == tid + 1 && return f()
     done = Channel{Any}(1)
     state = Threads.Atomic{Int}(0) # pending, started, or expired
     t = Task() do

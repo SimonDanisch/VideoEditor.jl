@@ -13,6 +13,17 @@ import VideoEditor as VE
             sleep(.1)
             :completed
         end === :completed
+        # A spawned task that starts on the right thread may be moved while it waits;
+        # what it runs through `onthread` must not be.
+        stayed = map(1:32) do _
+            Threads.@spawn begin
+                tid = Threads.threadid()
+                VE.onthread(tid - 1) do
+                    all(_ -> (sleep(.001); Threads.threadid() == tid), 1:20)
+                end
+            end
+        end
+        @test all(fetch, stayed)
 
         # Occupy the owner without yielding. A request that expires before it
         # starts must report failure and must never apply a late edit.
