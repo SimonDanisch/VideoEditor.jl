@@ -41,6 +41,13 @@ module EditingWalkthroughActions
     end
     export previewmatches
 
+    "Press or release a button. Makie's helpers can hold only the left one."
+    mousebutton(button, action) = FI.Lazy() do fig
+        M.events(fig).mousebutton[] = M.MouseButtonEvent(button, action)
+        return FI.Wait(0)
+    end
+    export mousebutton
+
     center(b) = FI.relative_pos(b, (0.5, 0.5))
     center(p::M.Point2f) = p
     header(b) = FI.relative_pos(b, (0.5, 1.0)) - M.Point2f(0, 12)

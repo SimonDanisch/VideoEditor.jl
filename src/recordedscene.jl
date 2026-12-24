@@ -96,6 +96,7 @@ function recordsceneanimation!(clip::Clip,directory::AbstractString;
     tracks = onthread(renderthread(backend)) do
         lock(SCENELOCK) do
             scene, advance! = Base.invokelatest(producer, (src.width, src.height), deepcopy(src.root.args))
+            nameplots!(scene)
             try
                 # Only record the source performance; clip overrides remain
                 # separately editable and apply after these recorded values.

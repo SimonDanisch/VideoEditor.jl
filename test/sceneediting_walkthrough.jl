@@ -202,8 +202,8 @@ module SceneEditingWalkthroughTests
                 orbitpoint = () -> center(view.axis)
                 recordactions(
                     view, out, "orbit_scene_camera", [
-                        FI.Lazy(_ -> FI.MouseTo(orbitpoint(), 0.05)), FI.MouseDown(M.Mouse.right),
-                        FI.Lazy(_ -> FI.MouseTo(orbitpoint() + M.Point2f(50, 25), 0.3)), FI.MouseUp(M.Mouse.right), FI.Wait(0.5),
+                        FI.Lazy(_ -> FI.MouseTo(orbitpoint(), 0.05)), mousebutton(M.Mouse.right, M.Mouse.press),
+                        FI.Lazy(_ -> FI.MouseTo(orbitpoint() + M.Point2f(50, 25), 0.3)), mousebutton(M.Mouse.right, M.Mouse.release), FI.Wait(0.5),
                     ]
                 )
                 @test view.camera.camera.projectionview[] != workingcamera
@@ -211,8 +211,8 @@ module SceneEditingWalkthroughTests
                 workingcamera = copy(view.camera.camera.projectionview[])
                 recordactions(
                     view, out, "pan_and_zoom_scene_view", [
-                        FI.Lazy(_ -> FI.MouseTo(orbitpoint(), 0.05));FI.MouseDown(M.Mouse.middle);
-                        FI.Lazy(_ -> FI.MouseTo(orbitpoint() + M.Point2f(30, 15), 0.3));FI.MouseUp(M.Mouse.middle);
+                        FI.Lazy(_ -> FI.MouseTo(orbitpoint(), 0.05));mousebutton(M.Mouse.middle, M.Mouse.press);
+                        FI.Lazy(_ -> FI.MouseTo(orbitpoint() + M.Point2f(30, 15), 0.3));mousebutton(M.Mouse.middle, M.Mouse.release);
                         FI.Scroll((0, 1); duration = 0.25);FI.Wait(0.5)
                     ]
                 )

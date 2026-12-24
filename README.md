@@ -15,9 +15,9 @@ julia --project=VideoEditor.jl -e 'using Pkg; Pkg.instantiate()'
 ```
 
 It needs Julia 1.12, a GPU with a Vulkan driver, and Makie 0.25, which is developed on
-Makie's `ff/breaking-0.25` branch. The branch RayMakie is developed on,
-`sd/lava-refactor`, works too: scene clips can then be raytraced. The editor is
-developed and tested on Linux; sound while editing needs PipeWire.
+Makie's `ff/breaking-0.25` branch. With Makie's `sd/raymakie` branch, which adds RayMakie
+to that one, scene clips can be raytraced. The editor is developed and tested on Linux;
+sound while editing needs PipeWire.
 
 ## Getting started
 

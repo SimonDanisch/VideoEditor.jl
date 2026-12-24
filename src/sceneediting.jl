@@ -29,6 +29,10 @@ mutable struct SceneView
     dimensions::Tuple{Int, Int}
 end
 
+# Its fields hold images on the GPU, which the default `show` would read back.
+Base.show(io::IO, view::SceneView) =
+    print(io, "SceneView(", view.dimensions[1], "×", view.dimensions[2], ", ", view.clip, view.closed ? ", closed)" : ")")
+
 sceneselection(player::Player) = get!(
     () -> Observable{Union{Nothing, SceneSelection}}(nothing),
     player.fxwidgets, :scene_selection

@@ -26,7 +26,7 @@ versions in one `Manifest.toml` next to `Project.toml`.
 ## Raytraced scenes
 
 Load RayMakie and register it with `VideoEditor.usebackend!(RayMakie)` before including
-`runtests.jl`, in an environment with Makie's `sd/lava-refactor` branch. The scene tests
+`runtests.jl`, in an environment with Makie's `sd/raymakie` branch. The scene tests
 then also run on RayMakie, and `test/trackcache.jl`, `test/farmretention_gpu.jl` and
 `test/recordedanimation_walkthrough.jl` can be included on their own.
 
