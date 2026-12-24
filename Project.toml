@@ -45,10 +45,10 @@ VideoIO = "d6d074c3-1acf-5d4c-9a43-ef38773959a2"
 # Not in the General registry yet, or only in a version without what the editor uses.
 [sources]
 DepthAnythingRunner = {url = "https://github.com/SimonDanisch/MantleToolbox.jl", rev = "main", subdir = "DepthAnythingRunner"}
-GLMakie = {url = "https://github.com/MakieOrg/Makie.jl", rev = "sd/breaking-gui", subdir = "GLMakie"}
+GLMakie = {url = "https://github.com/MakieOrg/Makie.jl", rev = "ff/breaking-0.25", subdir = "GLMakie"}
 GPUFiltering = {url = "https://github.com/SimonDanisch/MantleToolbox.jl", rev = "main", subdir = "GPUFiltering"}
 KokoroRunner = {url = "https://github.com/SimonDanisch/MantleToolbox.jl", rev = "main", subdir = "KokoroRunner"}
-Makie = {url = "https://github.com/MakieOrg/Makie.jl", rev = "sd/breaking-gui", subdir = "Makie"}
+Makie = {url = "https://github.com/MakieOrg/Makie.jl", rev = "ff/breaking-0.25", subdir = "Makie"}
 Mantle = {url = "https://github.com/SimonDanisch/Mantle.jl", rev = "main", subdir = "Mantle"}
 MatAnyoneRunner = {url = "https://github.com/SimonDanisch/MantleToolbox.jl", rev = "main", subdir = "MatAnyoneRunner"}
 NeuralLUTRunner = {url = "https://github.com/SimonDanisch/MantleToolbox.jl", rev = "main", subdir = "NeuralLUTRunner"}

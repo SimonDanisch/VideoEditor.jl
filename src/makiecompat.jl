@@ -1,4 +1,4 @@
-# The editor runs on two versions of Makie: 0.25, developed on `sd/breaking-gui`,
+# The editor runs on two versions of Makie: 0.25, developed on `ff/breaking-0.25`,
 # and the branch RayMakie is developed on, `sd/lava-refactor`. What only the latter
 # has, or what 0.25 calls differently, is here under one name for both.
 

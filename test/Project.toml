@@ -19,10 +19,10 @@ TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
 VideoEditor = "416681b5-7ab7-4a69-a1bd-52421eb96239"
 
 [sources]
-ComputePipeline = {url = "https://github.com/MakieOrg/Makie.jl", rev = "sd/breaking-gui", subdir = "ComputePipeline"}
+ComputePipeline = {url = "https://github.com/MakieOrg/Makie.jl", rev = "ff/breaking-0.25", subdir = "ComputePipeline"}
 DNNKernels = {url = "https://github.com/SimonDanisch/MantleToolbox.jl", rev = "main", subdir = "DNNKernels"}
-GLMakie = {url = "https://github.com/MakieOrg/Makie.jl", rev = "sd/breaking-gui", subdir = "GLMakie"}
-Makie = {url = "https://github.com/MakieOrg/Makie.jl", rev = "sd/breaking-gui", subdir = "Makie"}
+GLMakie = {url = "https://github.com/MakieOrg/Makie.jl", rev = "ff/breaking-0.25", subdir = "GLMakie"}
+Makie = {url = "https://github.com/MakieOrg/Makie.jl", rev = "ff/breaking-0.25", subdir = "Makie"}
 Mantle = {url = "https://github.com/SimonDanisch/Mantle.jl", rev = "main", subdir = "Mantle"}
 MantleBLAS = {url = "https://github.com/SimonDanisch/MantleToolbox.jl", rev = "main", subdir = "MantleBLAS"}
 VideoEditor = {path = ".."}
