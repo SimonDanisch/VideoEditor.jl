@@ -15,8 +15,9 @@ and weak dependencies as the active manifest resolved them, each pinned.
     monorepo. The checkout must be committed and the commit pushed: a worker
     can only fetch what a remote has. Every package that is not is listed in
     one error.
-  - A package added from a repository is pinned to its commit the same way;
-    one that follows a branch is refused (the branch moves).
+  - A package added from a repository is pinned to the git tree the manifest
+    resolved, so one that follows a branch keeps the code this machine runs when
+    the branch moves on.
   - A registered package gets an exact `[compat]` version, and so does Julia.
     Compat cannot name a build (a JLL's `+2`); JLLs are always pinned by
     `[sources]` to the git tree the manifest records, independently of registry
@@ -53,10 +54,8 @@ function farmenvironment(roots; project::AbstractString = Base.active_project(),
                 content[name] = sourcecontent(path)
             end
         elseif haskey(entry, "repo-url")
-            rev = get(entry, "repo-rev", "")
-            occursin(r"^[0-9a-f]{40}$", rev) ||
-                push!(problems, "$name follows \"$rev\" of $(entry["repo-url"]): add it at a commit, or develop it")
-            sources[name] = Dict{String, Any}("url" => entry["repo-url"], "rev" => rev)
+            # The tree is the package's own folder, so a monorepo needs no `subdir`.
+            sources[name] = Dict{String, Any}("url" => entry["repo-url"], "rev" => entry["git-tree-sha1"])
         else
             version = VersionNumber(entry["version"])
             compat[name] = "=" * string(VersionNumber(version.major, version.minor, version.patch))

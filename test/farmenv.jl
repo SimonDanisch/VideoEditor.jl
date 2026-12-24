@@ -76,6 +76,28 @@ gitin(dir, args...) = run(pipeline(`git -C $dir -c user.email=farm@test -c user.
         @test pinned["compat"]["julia"] == "=$(VERSION.major).$(VERSION.minor).$(VERSION.patch)"
         @test !haskey(pinned["deps"], "Dates")                   # standard libraries come with Julia
         @test pinned["preferences"]["Probe"]["quality"] == "high"
+        # a package added from a monorepo's branch is its tree: what this machine
+        # runs, also once the branch has moved on
+        tree = readchomp(`git -C $checkout rev-parse HEAD:Probe`)
+        following = joinpath(dir, "following")
+        mkpath(following)
+        write(joinpath(following, "Project.toml"), "[deps]\nProbe = \"$uuid\"\n")
+        write(joinpath(following, "Manifest.toml"), """
+        julia_version = "$VERSION"
+        manifest_format = "2.0"
+        [[deps.Probe]]
+        git-tree-sha1 = "$tree"
+        repo-rev = "main"
+        repo-subdir = "Probe"
+        repo-url = "$remote"
+        uuid = "$uuid"
+        version = "0.1.0"
+        """)
+        for portable in (true, false)
+            added = VE.farmenvironment(["Probe"]; project = joinpath(following, "Project.toml"), portable)
+            @test added["sources"]["Probe"] == Dict("url" => remote, "rev" => tree)
+        end
+        @test split(readchomp(`git -C $remote ls-tree --name-only $tree`)) == ["Project.toml", "src"]
         # a path source comes with its code's hash: a copy elsewhere is the same
         # code, whatever else lies beside it, and an edit is not
         local_env = VE.farmenvironment(["Probe"]; project, portable = false)
@@ -144,8 +166,8 @@ end
 isdefined(Main, :FarmClient) || include(joinpath(pkgdir(VE), "FarmClient", "src", "FarmClient.jl"))
 
 @testset "farm client: addresses and GPU selectors" begin
-    @test FarmClient.splitaddress("192.168.178.92:8080") == ("192.168.178.92", 8080)
-    @test FarmClient.splitaddress("bosgame.local") == ("bosgame.local", VE.FARM_PORT)
+    @test FarmClient.splitaddress("192.168.1.20:8080") == ("192.168.1.20", 8080)
+    @test FarmClient.splitaddress("render.local") == ("render.local", VE.FARM_PORT)
     @test FarmClient.splitaddress("[fe80::1]:7601") == ("fe80::1", 7601)
     @test_throws ArgumentError FarmClient.splitaddress("a:b:c")
     gpus = [Dict{String, Any}("index" => 1, "name" => "AMD Radeon RX 7900 XTX (RADV NAVI31)"),

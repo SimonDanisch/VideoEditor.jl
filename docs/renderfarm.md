@@ -30,7 +30,7 @@ The scene file builds the named Makie plots once:
 using Makie
 function buildscene(canvas, args)
     scene = Scene(; size=canvas, camera=cam3d!)
-    subject = mesh!(scene, Sphere(Point3f(0), 1f0); name=:subject, color=:orange)
+    subject = mesh!(scene, Sphere(Point3f(0), 1f0); label="subject", color=:orange)
     return (scene=scene,)
 end
 ```
@@ -161,6 +161,7 @@ pins every package the job loads (VideoEditor, the scenes' final backends, the
 packages scene recipes come from, and everything they need) to what this
 machine runs: a package developed from a git checkout is a `[sources]` entry
 with its remote's `url`, the commit as `rev` and its `subdir` in a monorepo;
+a package added from a repository, the git tree the manifest resolved;
 a registered package an exact `[compat]` version; Julia its exact version; and
 the environment's package preferences come along. A checkout with uncommitted
 changes or a commit on no remote branch cannot be fetched by a worker:
@@ -182,8 +183,8 @@ The editor runs a farm server; every `Player` starts one and logs the command
 that offers a machine's GPUs to it:
 
 ```sh
-julia -m FarmClient all 192.168.178.92:7600
-julia -m FarmClient 7900,NVIDIA 192.168.178.92:7600   # only these GPUs
+julia -m FarmClient all 192.168.1.20:7600
+julia -m FarmClient 7900,NVIDIA 192.168.1.20:7600   # only these GPUs
 ```
 
 `FarmClient` is a standard-library-only package in this repository. Install it
