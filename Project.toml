@@ -42,12 +42,59 @@ TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
 Tar = "a4e569a6-e804-4fa4-b0f3-eef7a1d5b13e"
 VideoIO = "d6d074c3-1acf-5d4c-9a43-ef38773959a2"
 
-[extras]
-Lavapipe_jll = "89601188-ea2b-501d-a121-fa144db6cabf"
-LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
-Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
-Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
-Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+# Not in the General registry yet, or only in a version without what the editor uses.
+[sources]
+DepthAnythingRunner = {url = "https://github.com/SimonDanisch/MantleToolbox.jl", rev = "main", subdir = "DepthAnythingRunner"}
+GLMakie = {url = "https://github.com/MakieOrg/Makie.jl", rev = "sd/breaking-gui", subdir = "GLMakie"}
+GPUFiltering = {url = "https://github.com/SimonDanisch/MantleToolbox.jl", rev = "main", subdir = "GPUFiltering"}
+KokoroRunner = {url = "https://github.com/SimonDanisch/MantleToolbox.jl", rev = "main", subdir = "KokoroRunner"}
+Makie = {url = "https://github.com/MakieOrg/Makie.jl", rev = "sd/breaking-gui", subdir = "Makie"}
+Mantle = {url = "https://github.com/SimonDanisch/Mantle.jl", rev = "main", subdir = "Mantle"}
+MatAnyoneRunner = {url = "https://github.com/SimonDanisch/MantleToolbox.jl", rev = "main", subdir = "MatAnyoneRunner"}
+NeuralLUTRunner = {url = "https://github.com/SimonDanisch/MantleToolbox.jl", rev = "main", subdir = "NeuralLUTRunner"}
+RIFERunner = {url = "https://github.com/SimonDanisch/MantleToolbox.jl", rev = "main", subdir = "RIFERunner"}
+SAM2Runner = {url = "https://github.com/SimonDanisch/MantleToolbox.jl", rev = "main", subdir = "SAM2Runner"}
+WhisperRunner = {url = "https://github.com/SimonDanisch/MantleToolbox.jl", rev = "main", subdir = "WhisperRunner"}
 
-[targets]
-test = ["Lavapipe_jll", "LinearAlgebra", "Random", "Statistics", "Test"]
+[compat]
+Artifacts = "1"
+Base64 = "1"
+ColorTypes = "0.12"
+DSP = "0.8"
+Dates = "1"
+DepthAnythingRunner = "0.1"
+FFMPEG_jll = "8, 9"
+FileWatching = "1"
+FixedPointNumbers = "0.8"
+GLMakie = "0.14"
+GPUFiltering = "0.1"
+GeometryBasics = "0.5"
+HTTP = "2"
+JSON = "1"
+KernelAbstractions = "0.10"
+KokoroRunner = "0.1"
+LinearAlgebra = "1"
+Makie = "0.24.17, 0.25"
+Mantle = "0.1"
+MatAnyoneRunner = "0.1"
+Mmap = "1"
+MsgPack = "1"
+NeuralLUTRunner = "0.1"
+Observables = "0.5"
+PNGFiles = "0.4"
+Pkg = "1"
+Printf = "1"
+RIFERunner = "0.1"
+SAM2Runner = "0.1"
+SHA = "0.7, 1"
+Scratch = "1"
+Sockets = "1"
+Statistics = "1"
+TOML = "1"
+Tar = "1"
+VideoIO = "1.10"
+WhisperRunner = "0.1"
+julia = "1.12"
+
+[workspace]
+projects = ["test"]

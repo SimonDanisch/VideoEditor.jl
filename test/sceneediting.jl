@@ -8,7 +8,7 @@ import VideoEditor as VE
         using Makie
         function buildscene(canvas,args)
             sc=Scene(;size=canvas,camera=campixel!)
-            point=scatter!(sc,[Point2f(10,10)];name=:point,color=:red)
+            point=scatter!(sc,[Point2f(10,10)];label="point",color=:red)
             offset=Observable(0.0);scale=Observable(1.0);calls=Float64[]
             on(v -> (point[1]=[Point2f(10+v[1],10*v[2])]),lift((x,s)->(x,s),offset,scale);update=true)
             preview! = value -> (scale[]=value;push!(calls,value))
@@ -25,7 +25,7 @@ import VideoEditor as VE
             VE.updatesource!(src,c,4)
             VE.sceneframe!(src,c,(48,32);pixel_scale=0.5)
             target=src.live.target
-            point=VE.Makie.findplot(VE.targetscene(target),:point)
+            point=VE.findplot(VE.targetscene(target),:point)
             @test point[1][] == [VE.Point2f(14,5)]
             # Changing quality at the SAME source frame must re-evaluate the
             # animation after preparing detail, even during refinement.
@@ -51,8 +51,8 @@ end
         using Makie
         function buildscene(canvas, args)
             sc = Scene(; size=canvas, camera=cam3d!, backgroundcolor=:black)
-            body = mesh!(sc, Rect3f(Vec3f(-0.4), Vec3f(0.8)); color=:orange, name=:body)
-            face = mesh!(sc, Rect3f(Vec3f(-0.15), Vec3f(0.3)); color=:white, name=:face)
+            body = mesh!(sc, Rect3f(Vec3f(-0.4), Vec3f(0.8)); color=:orange, label="body")
+            face = mesh!(sc, Rect3f(Vec3f(-0.15), Vec3f(0.3)); color=:white, label="face")
             translate!(face,0,0,1)
             update_cam!(sc, Vec3f(4,-6,4), Vec3f(0), Vec3f(0,0,1))
             return (scene=sc,)
@@ -295,7 +295,7 @@ end
         using Makie
         function buildscene(canvas, args)
             sc = Scene(; size=canvas, camera=cam3d!, backgroundcolor=:black)
-            body = mesh!(sc, Rect3f(Vec3f(-0.4), Vec3f(0.8)); color=:orange, name=:body)
+            body = mesh!(sc, Rect3f(Vec3f(-0.4), Vec3f(0.8)); color=:orange, label="body")
             phase=Observable(0.0);amplitude=Observable(1.0);offset=Observable(Vec3f(0))
             on(v->translate!(body,v,0,0),lift((p,a,o)->p*a+o[1],phase,amplitude,offset);update=true)
             update_cam!(sc, Vec3f(4,-6,4), Vec3f(0), Vec3f(0,0,1))
@@ -319,16 +319,16 @@ end
             phase=VE.param(fx,Symbol("body.phase"))
             @test VE.isanimated(phase)
             @test VE.scenevalue(src,phase.name) ≈ 0.4
-            @test VE.Makie.findplot(VE.targetscene(src.live.target),:body).transformation.translation[][1] ≈ 0.4
+            @test VE.findplot(VE.targetscene(src.live.target),:body).transformation.translation[][1] ≈ 0.4
             VE.setvalue!(phase,2,6);VE.farmframes!(renderer,[6])
-            @test VE.Makie.findplot(VE.targetscene(src.live.target),:body).transformation.translation[][1] ≈ 2
+            @test VE.findplot(VE.targetscene(src.live.target),:body).transformation.translation[][1] ≈ 2
             offset=VE.param(fx,Symbol("body.offset[1]"));VE.setvalue!(offset,1,6)
             VE.farmframes!(renderer,[6])
-            @test VE.Makie.findplot(VE.targetscene(src.live.target),:body).transformation.translation[][1] ≈ 3
+            @test VE.findplot(VE.targetscene(src.live.target),:body).transformation.translation[][1] ≈ 3
             # World-space actor transforms run after recipe performance edits.
             translation=VE.param(fx,Symbol("body.translation[1]"))
             VE.setvalue!(translation,5,6);VE.farmframes!(renderer,[6])
-            @test VE.Makie.findplot(VE.targetscene(src.live.target),:body).transformation.translation[][1] ≈ 5
+            @test VE.findplot(VE.targetscene(src.live.target),:body).transformation.translation[][1] ≈ 5
             translation.input=VE.ParamInput(:copy,VE.SceneRef(translation.name));VE.bindinputs!(renderer.sequence)
             VE.setkey!(phase,0,0.0);VE.setkey!(phase,7,3.0)
             VE.farmframes!(renderer,[7]);VE.saveproject(path,renderer.sequence)
@@ -341,12 +341,12 @@ end
                 VE.closefarm!(saved)
             end
             fx.enabled[]=false;VE.farmframes!(renderer,[6])
-            @test VE.Makie.findplot(VE.targetscene(src.live.target),:body).transformation.translation[][1] ≈ 0
+            @test VE.findplot(VE.targetscene(src.live.target),:body).transformation.translation[][1] ≈ 0
             fx.enabled[]=true
             phase.input=VE.ParamInput(:copy,VE.SceneRef(phase.name))
             offset.input=VE.ParamInput(:copy,VE.SceneRef(offset.name));VE.bindinputs!(renderer.sequence)
             VE.farmframes!(renderer,[3])
-            @test VE.Makie.findplot(VE.targetscene(src.live.target),:body).transformation.translation[][1] ≈ 0
+            @test VE.findplot(VE.targetscene(src.live.target),:body).transformation.translation[][1] ≈ 0
         finally
             VE.closefarm!(renderer)
         end

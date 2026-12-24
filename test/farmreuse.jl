@@ -105,7 +105,7 @@ end
         using Makie
         function buildscene(canvas,args)
             scene=Scene(;size=canvas)
-            scatter!(scene,[Point2f(0)];name=:point,markersize=0.0)
+            scatter!(scene,[Point2f(0)];label="point",markersize=0.0)
             return (;scene)
         end
         animated(canvas,args)=(scene=Scene(;size=canvas),update! =(frame,fps)->nothing)

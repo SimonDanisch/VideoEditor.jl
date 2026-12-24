@@ -236,7 +236,7 @@ end
     # scene, and is not. The bound that matters is what a FINISHED frame costs,
     # which is the renderer's own `samples` setting on the Bake tab; the preview
     # improves the picture you are looking at until you look somewhere else.
-    spec = VE.Makie.SpecApi.Scene(; camera = VE.Makie.campixel!)
+    spec = VE.SceneSpec(; camera = VE.Makie.campixel!)
     clip = VE.sceneclip((root = spec, joints = Dict{Symbol, Any}(), camera = nothing);
                         frames = 10, canvas = (16, 16))
     src = clip.source

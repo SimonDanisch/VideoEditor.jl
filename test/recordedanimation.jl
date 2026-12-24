@@ -53,8 +53,8 @@ if haskey(VE.BACKENDS,:RayMakie)
             scene=Scene(;size=canvas,camera=cam3d!,backgroundcolor=:black,
                 lights=[AmbientLight(RGBf(.7,.7,.7))])
             texture=Observable(fill(RGBf(.1,.2,.3),4,4))
-            subject=mesh!(scene,Rect3f(Vec3f(-.5),Vec3f(1));name=:subject,color=texture)
-            mesh!(scene,Rect3f(Vec3f(20),Vec3f(1));name=:default_subject,visible=false)
+            subject=mesh!(scene,Rect3f(Vec3f(-.5),Vec3f(1));label="subject",color=texture)
+            mesh!(scene,Rect3f(Vec3f(20),Vec3f(1));label="default_subject",visible=false)
             update_cam!(scene,Vec3f(3,-5,2),Vec3f(0),Vec3f(0,0,1))
             state=Ref(0)
             advance! = (frame,fps)->begin
@@ -86,7 +86,7 @@ if haskey(VE.BACKENDS,:RayMakie)
         for f in (11,0,6,6,2)
             VE.updatesource!(clip.source,clip,f)
             VE.sceneframe!(clip.source,clip,(96,64))
-            plot=VE.Makie.findplot(VE.targetscene(clip.source.live.target),:subject)
+            plot=VE.findplot(VE.targetscene(clip.source.live.target),:subject)
             @test plot.transformation.translation[][1] ≈ (f+1)/8
             @test VE.Makie.to_value(plot.attributes[:color]) == fill(VE.RGBAf((f+1)/12,.2,.3,1),4,4)
         end

@@ -64,7 +64,7 @@ function readsceneproperty(scene,path)
         if light !== nothing
             value = Makie.to_value(getfield(light,key))
         else
-            plot = Makie.findplot(scene,name)
+            plot = findplot(scene,name)
             plot === nothing && error("scene property not found: $path")
             value = key === :rotation ? rotationdegrees(plot.transformation.rotation[]) :
                 key in (:translation,:scale) ? getproperty(plot.transformation,key)[] :

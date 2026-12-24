@@ -279,7 +279,7 @@ Left out: the three `backendscreen` pins (`visible`, `px_per_unit`, `scalefactor
 and the window-manager fields an offscreen bake has no use for.
 """
 const SCREENOPTS_SKIP = (:visible, :px_per_unit, :scalefactor, :renderloop,
-                         :render_pipeline, :monitor, :title, :fullscreen,
+                         :render_pipeline, :screen_render_graph, :monitor, :title, :fullscreen,
                          :decorated, :focus_on_show, :float, :pause_renderloop)
 
 function screenoptions(backend::Module)
@@ -291,7 +291,7 @@ function screenoptions(backend::Module)
     out = opt[]
     for (k, v) in pairs(theme[key])
         (k in fields && !(k in SCREENOPTS_SKIP)) || continue
-        val = v[]
+        val = Makie.to_value(v)
         types = (T = fieldtype(backend.ScreenConfig, k)) isa Union ?
                 Base.uniontypes(T) : (T,)
         # From the DEFAULT's value where it has one, from the field's type where

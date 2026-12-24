@@ -25,7 +25,7 @@ fadedcolor(c, α::Real) = (col = Makie.to_color(c);
                           Makie.RGBAf(col.r, col.g, col.b, col.alpha * Float32(α)))
 
 """
-    pixelscene(plots...; kw...) -> Makie.SceneSpec
+    pixelscene(plots...; kw...) -> SceneSpec
 
 A scene whose coordinates are canvas pixels, which is what every 2-D graphic here
 wants.
@@ -36,11 +36,11 @@ honest unit: the numbers in the card are the numbers on the screen, and a scene
 clip carries its own canvas size, so there is nothing to rescale against.
 """
 pixelscene(plots::Makie.PlotSpec...; kw...) =
-    Makie.SpecApi.Scene(; camera = Makie.campixel!, plots = collect(Makie.PlotSpec, plots),
+    SceneSpec(; camera = Makie.campixel!, plots = collect(Makie.PlotSpec, plots),
                         kw...)
 
 """
-    textscene(text; canvas, x, y, size, color, rotation) -> Makie.SceneSpec
+    textscene(text; canvas, x, y, size, color, rotation) -> SceneSpec
 
 A title, as a scene. Every number here is a keyframable path on the resulting clip
 (`title.fontsize`, `title.rotation`, …) because every numeric plot attribute is —
@@ -55,11 +55,11 @@ function textscene(text::AbstractString;
                                      text = String(text), fontsize = Float32(size * H),
                                      color = Makie.to_color(color),
                                      rotation = Float32(deg2rad(rotation)),
-                                     align = (:center, :center), name = :title))
+                                     align = (:center, :center), label = "title"))
 end
 
 """
-    barscene(; canvas, x, y, width, height, color, opacity) -> Makie.SceneSpec
+    barscene(; canvas, x, y, width, height, color, opacity) -> SceneSpec
 
 A solid rectangle — the lower third's backing, a letterbox band, a wipe.
 """
@@ -69,7 +69,7 @@ function barscene(; canvas::Tuple{Integer, Integer} = (1920, 1080),
     W, H = canvas
     return pixelscene(Makie.PlotSpec(:Poly,
         [Makie.Rect2f(x * W, y * H, width * W, height * H)];
-        color = fadedcolor(color, opacity), name = :bar))
+        color = fadedcolor(color, opacity), label = "bar"))
 end
 
 "Frame `n` at `fps` as `HH:MM:SS:FF` (SMPTE-style, non-drop)."
@@ -85,7 +85,7 @@ function timecodestring(n::Integer, fps::Real)
 end
 
 """
-    timecodescene(; canvas, x, y, size, color, framerate) -> Makie.SceneSpec
+    timecodescene(; canvas, x, y, size, color, framerate) -> SceneSpec
 
 A running timecode. The text changes per frame and is not a number, so
 it does not come from a curve — it is written per frame from the clip's own
@@ -99,7 +99,7 @@ function timecodescene(; canvas::Tuple{Integer, Integer} = (1920, 1080),
                                      text = timecodestring(0, framerate),
                                      fontsize = Float32(size * H), font = :bold,
                                      color = Makie.to_color(color),
-                                     align = (:center, :center), name = :timecode))
+                                     align = (:center, :center), label = "timecode"))
 end
 
 """
@@ -131,7 +131,7 @@ function morphseries(a::AbstractVector{<:Real}, b::AbstractVector{<:Real}, morph
 end
 
 """
-    curvescene(values; canvas, x, y, width, height, linewidth, color) -> Makie.SceneSpec
+    curvescene(values; canvas, x, y, width, height, linewidth, color) -> SceneSpec
 
 A data plot laid into the canvas: `values` mapped onto the rect, drawn as a line.
 """
@@ -151,7 +151,7 @@ function curvescene(values::AbstractVector{<:Real};
          for i in eachindex(vals)]
     end
     return pixelscene(Makie.PlotSpec(:Lines, [pts]; linewidth = Float32(linewidth),
-                                     color = Makie.to_color(color), name = :curve))
+                                     color = Makie.to_color(color), label = "curve"))
 end
 
 # ------------------------------------------------------------ a scene, rebuilt
@@ -199,7 +199,7 @@ function buildscene(d::AbstractDict)
     kind === :captions && return plainscene(pixelscene(Makie.PlotSpec(:Text,
         [Makie.Point2f(0.5 * canvas[1], get(a, :y, 0.12) * canvas[2])];
         text = "", fontsize = Float32(get(a, :size, 0.05) * canvas[2]),
-        color = Makie.to_color(:white), align = (:center, :center), name = :captions)))
+        color = Makie.to_color(:white), align = (:center, :center), label = "captions")))
     kind === :curve && return plainscene(curvescene(Float64[v for v in get(a, :values, Float64[])];
                                          canvas, x = get(a, :x, 0.08), y = get(a, :y, 0.12),
                                          width = get(a, :width, 0.84),
@@ -255,7 +255,7 @@ function rigscene(d::AbstractDict)
         end
         kwargs = fromspecvalue(get(pd, "kwargs", Dict{String, Any}()))
         push!(plots, Makie.PlotSpec(Symbol(pd["type"]), args...; kwargs...,
-                                    name = name, transformation = trans))
+                                    label = String(name), transformation = trans))
     end
     lights = Makie.AbstractLight[riglight(l) for l in get(d, "lights", ())]
     cd_ = get(d, "camera", Dict{String, Any}())
@@ -263,7 +263,7 @@ function rigscene(d::AbstractDict)
            lookat = Vec3f(Tuple(get(cd_, "lookat", (0.0, 0.0, 0.0)))),
            up = Vec3f(Tuple(get(cd_, "up", (0.0, 0.0, 1.0)))),
            fov = Float32(get(cd_, "fov", 45.0)))
-    root = Makie.SpecApi.Scene(; camera = Makie.cam3d!, lights = lights, plots = plots)
+    root = SceneSpec(; camera = Makie.cam3d!, lights = lights, plots = plots)
     return (root = root, joints = joints, camera = cam)
 end
 

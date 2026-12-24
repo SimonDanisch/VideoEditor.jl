@@ -14,7 +14,7 @@ using Main.EditingWalkthroughActions
         using Makie
         function buildscene(canvas,args)
             scene=Scene(;size=canvas,camera=cam3d!,backgroundcolor=:navy)
-            actor=mesh!(scene,Rect3f(Vec3f(-.3),Vec3f(.6));name=:actor,color=:orange)
+            actor=mesh!(scene,Rect3f(Vec3f(-.3),Vec3f(.6));label="actor",color=:orange)
             sway=Observable(0.);height=Observable(0.);still=Observable(1.)
             on(v->translate!(actor,Vec3f(v[1],0,v[2])),lift((x,z)->(x,z),sway,height);update=true)
             update_cam!(scene,Vec3f(4,-6,4),Vec3f(0),Vec3f(0,0,1))

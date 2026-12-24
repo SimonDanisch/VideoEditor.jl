@@ -465,9 +465,9 @@ end
     # animated scene parameters come back that way, and a row without a range has
     # no widget to build: the card died in `paramform!` reading `p.range[1]`.
     M = VE.Makie
-    spec = M.SpecApi.Scene(; camera = M.campixel!,
+    spec = VE.SceneSpec(; camera = M.campixel!,
                            plots = [M.PlotSpec(:Scatter, [M.Point2f(1, 1)];
-                                               markersize = 8.0, name = :dot)])
+                                               markersize = 8.0, label="dot")])
     clip = VE.sceneclip((root = spec, joints = Dict{Symbol, Any}(), camera = nothing);
                         frames = 30, canvas = (64, 48))
     fx = VE.findslot(clip, :scene)
@@ -1045,7 +1045,7 @@ end
 
 @testset "Color stabilization" begin
     using Statistics: std
-    import GPUFiltering
+    import VideoEditor.GPUFiltering as GPUFiltering
     import VideoEditor.ColorTypes: RGB
     import VideoEditor.FixedPointNumbers: N0f8
     # static gradient pattern with known 3Hz multiplicative flicker
@@ -1103,7 +1103,7 @@ end
 
 @testset "Motion stabilization" begin
     using Statistics: std, mean
-    import GPUFiltering
+    import VideoEditor.GPUFiltering as GPUFiltering
     import VideoEditor.GeometryBasics: Mat3f
     import VideoEditor.ColorTypes: RGB
     import VideoEditor.FixedPointNumbers: N0f8
@@ -1298,7 +1298,7 @@ end
 @testset "Object lock" begin
     using Statistics: mean
     using Random: MersenneTwister
-    import GPUFiltering
+    import VideoEditor.GPUFiltering as GPUFiltering
     import VideoEditor.ColorTypes: RGB
     import VideoEditor.FixedPointNumbers: N0f8
 

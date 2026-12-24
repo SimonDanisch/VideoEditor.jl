@@ -9,7 +9,7 @@ import VideoEditor as VE
         function buildscene(canvas,args)
             scene=Scene(;size=canvas,camera=cam3d!,lights=[
                 AmbientLight(RGBf(.2,.3,.4)),PointLight(RGBf(1,1,1),Point3f(1,2,3))])
-            mesh!(scene,Rect3f(Vec3f(-.5),Vec3f(1));name=:actor)
+            mesh!(scene,Rect3f(Vec3f(-.5),Vec3f(1));label="actor")
             return (;scene)
         end
         """)

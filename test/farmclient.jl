@@ -29,7 +29,7 @@ end
         using Makie
         function buildscene(canvas, args)
             scene = Scene(; size=canvas, camera=campixel!)
-            dot = scatter!(scene, [Point2f(8, 12)]; color=:red, markersize=10, name=:dot)
+            dot = scatter!(scene, [Point2f(8, 12)]; color=:red, markersize=10, label="dot")
             return (scene=scene,)
         end
         """)

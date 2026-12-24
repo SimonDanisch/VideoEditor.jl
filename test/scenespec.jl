@@ -8,12 +8,11 @@
 # the project file comes back out the same.
 
 using VideoEditor.Makie
-import VideoEditor.Makie.SpecApi as S
 
 @testset "a scene clip draws a spec" begin
-    spec = S.Scene(; camera = Makie.campixel!,
+    spec = VE.SceneSpec(; camera = Makie.campixel!,
                    plots = [Makie.PlotSpec(:Scatter, [Makie.Point2f(10, 10)];
-                                           markersize = 8.0, name = :dot)])
+                                           markersize = 8.0, label="dot")])
     clip = VE.sceneclip((root = spec, joints = Dict{Symbol, Any}(), camera = nothing);
                         frames = 30, canvas = (64, 48), framerate = 30.0)
     @test clip.source isa VE.SceneSource
@@ -38,9 +37,9 @@ import VideoEditor.Makie.SpecApi as S
 end
 
 @testset "what is animatable comes from the scene" begin
-    spec = S.Scene(; camera = Makie.campixel!,
+    spec = VE.SceneSpec(; camera = Makie.campixel!,
                    plots = [Makie.PlotSpec(:Scatter, [Makie.Point2f(10, 10)];
-                                           markersize = 8.0, name = :dot)])
+                                           markersize = 8.0, label="dot")])
     clip = VE.sceneclip((root = spec, joints = Dict{Symbol, Any}(), camera = nothing);
                         frames = 30, canvas = (64, 48))
     src = clip.source
@@ -65,7 +64,7 @@ end
 
     # writing a path lands on the plot itself
     @test VE.setscenevalue!(src, Symbol("dot.markersize[1]"), 20.0)
-    plot = Makie.findplot(VE.targetscene(src.live.target), :dot)
+    plot = VE.findplot(VE.targetscene(src.live.target), :dot)
     @test Makie.to_value(plot.attributes[:markersize])[1] ≈ 20.0
     # …and a path that addresses nothing says so instead of throwing
     @test !VE.setscenevalue!(src, Symbol("nosuch.thing"), 1.0)
@@ -80,9 +79,9 @@ end
     # recreated, every attribute forgotten, and a path tracer starts from zero
     # every time. So the identity of the live scene, not just the picture, is what
     # has to be asserted.
-    spec = S.Scene(; camera = Makie.campixel!,
+    spec = VE.SceneSpec(; camera = Makie.campixel!,
                    plots = [Makie.PlotSpec(:Scatter, [Makie.Point2f(10, 10)];
-                                           markersize = 8.0, name = :dot)])
+                                           markersize = 8.0, label="dot")])
     clip = VE.sceneclip((root = spec, joints = Dict{Symbol, Any}(), camera = nothing);
                         frames = 30, canvas = (64, 48))
     src = clip.source
@@ -94,9 +93,9 @@ end
         VE.render(engine, src, clip, f) do _; nothing end
     end
     @test src.live === live1                     # …the same screen, four frames on
-    plot1 = Makie.findplot(VE.targetscene(src.live.target), :dot)
+    plot1 = VE.findplot(VE.targetscene(src.live.target), :dot)
     VE.render(engine, src, clip, 4) do _; nothing end
-    @test Makie.findplot(VE.targetscene(src.live.target), :dot) === plot1
+    @test VE.findplot(VE.targetscene(src.live.target), :dot) === plot1
 
     # PROGRESSIVE: one sample per read at a position, the count reset when the
     # position moves. `sceneframe!` clears the film on the first read at a
@@ -121,8 +120,8 @@ end
     # Step 9's rule. A scene names the renderer that drew it; opening the project
     # on a machine without that package must SAY so, not quietly hand the clip to
     # whatever is loaded and show a different picture than the one that was saved.
-    spec = S.Scene(; camera = Makie.campixel!,
-                   plots = [Makie.PlotSpec(:Scatter, [Makie.Point2f(1, 1)]; name = :dot)])
+    spec = VE.SceneSpec(; camera = Makie.campixel!,
+                   plots = [Makie.PlotSpec(:Scatter, [Makie.Point2f(1, 1)]; label="dot")])
     clip = VE.sceneclip((root = spec, joints = Dict{Symbol, Any}(), camera = nothing);
                         frames = 10, canvas = (32, 24))
     clip.source.backend = :NoSuchMakie
@@ -193,7 +192,7 @@ end
     c2 = seq2.clips[1]
     @test c2.source isa VE.SceneSource
     @test c2.source.build["kind"] == "text"
-    @test c2.source.root isa Makie.SceneSpec
+    @test c2.source.root isa VE.SceneSpec
     # …and the CURVE came back, which is the whole point of the parameters living
     # on the effect rather than being discovered fresh from a scene each time
     p2 = VE.param(VE.findslot(c2, :scene), Symbol("title.fontsize"))

@@ -34,7 +34,7 @@ declared in clips.jl: [`Player`](@ref) has a field of it, and a field typed
 `::Any` costs every method that reads it its dispatch.
 """
 mutable struct FxPanel
-    const scroll::Makie.Subfigure
+    const scroll::ScrollArea
     const stack::GridLayout           # one row per clip that has cards
     const tools::GridLayout           # …and the tool-only cards, below them
     const query::Observable{String}
@@ -178,7 +178,7 @@ mutable struct Player <: Editor
     screen::Any
     presented::Int
     dropped::Int
-    const dockpanels::Dict{Symbol, Any}  # dock key → (; sf::Subfigure, width)
+    const dockpanels::Dict{Symbol, Any}  # dock key → (; sf::ScrollArea, width)
     const dockopen::Observable{Symbol}   # open dock panel, :none when collapsed
     const mediasources::Observable{Vector{VideoSource}}  # media-bin content
     const binrows::Vector{Any}           # bin row buttons (rebuilt on change)
@@ -3287,7 +3287,7 @@ end
 # ---------------------------------------------------------------- left dock
 
 """
-Register (or fetch) the dock panel `Subfigure` for `key`. The dock is the fixed
+Register (or fetch) the dock panel `ScrollArea` for `key`. The dock is the fixed
 slot between the toolbar and the preview that the effects, media and export
 panels share, so a panel never opens over the video. Built hidden; show it with
 [`opendock!`](@ref).
@@ -3299,7 +3299,7 @@ function dockpanel!(player::Player, key::Symbol; width::Real = 300)
     # which reads as "this panel does not scroll" right up until you notice the
     # content is cut off — and then takes a dozen notches to get anywhere.
     c = player.timeline.colors
-    sf = Subfigure(player.fig[1:2, 2]; visible = false, contentpadding = 8,
+    sf = ScrollArea(player.fig[1:2, 2]; visible = false, contentpadding = 8,
                    scroll_speed = 70,
                    scrollbar_size = 9,
                    scrollbar_color = (c.background, 0.55),
@@ -3512,7 +3512,7 @@ function buildmediabin!(player::Player, gridpos, uicolors)
     end
     boxh = 58
     boxfill = RGB{N0f8}(uicolors.surface_subtle)
-    scene = player.dockpanels[:media].sf.scene   # Axis-in-Subfigure won't render;
+    scene = player.dockpanels[:media].sf.scene   # Axis-in-ScrollArea won't render;
                                                  # thumbnails draw on this scene
     on(player.mediasources; update = true) do sources
         for (name, box, tim, extras...) in player.binrows

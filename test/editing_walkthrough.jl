@@ -17,7 +17,7 @@ using Main.EditingWalkthroughActions
         function buildscene(canvas,args)
             sc=Scene(;size=canvas,camera=cam3d!,backgroundcolor=:black,lights=[
                 AmbientLight(RGBf(.2,.3,.4)),PointLight(RGBf(1,1,1),Point3f(1,2,3))])
-            mesh!(sc,Rect3f(Vec3f(-0.4),Vec3f(0.8));color=:orange,name=:actor)
+            mesh!(sc,Rect3f(Vec3f(-0.4),Vec3f(0.8));color=:orange,label="actor")
             update_cam!(sc,Vec3f(4,-6,4),Vec3f(0),Vec3f(0,0,1))
             return (scene=sc,)
         end

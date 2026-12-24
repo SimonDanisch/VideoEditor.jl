@@ -1,0 +1,28 @@
+[deps]
+# ComputePipeline, DNNKernels and MantleBLAS are here for their `[sources]`:
+# Makie and the model runners need them, and no registry has them yet.
+ComputePipeline = "95dc2771-c249-4cd0-9c9f-1f3b4330693c"
+DNNKernels = "b7e4a0c2-3f51-4d8e-9a1b-6c2d5e8f7a30"
+GeometryBasics = "5c1252a2-5f33-56bf-86c9-59e7332b4326"
+GLMakie = "e9467ef8-e4e7-5192-8a1a-b1aee30e663a"
+KernelAbstractions = "63c18a36-062a-441e-b654-da1e3ab1ce7c"
+Lavapipe_jll = "89601188-ea2b-501d-a121-fa144db6cabf"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+Makie = "ee78f7c6-11fb-53f2-987a-cfe4a2b5a57a"
+Mantle = "8f4c1f2e-6a3d-4b71-9c05-2e7d8a1b6f34"
+MantleBLAS = "8a555623-cf84-4ff4-a9da-84ed3ee42d35"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+Sockets = "6462fe0b-24de-5631-8697-dd941f90decc"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
+VideoEditor = "416681b5-7ab7-4a69-a1bd-52421eb96239"
+
+[sources]
+ComputePipeline = {url = "https://github.com/MakieOrg/Makie.jl", rev = "sd/breaking-gui", subdir = "ComputePipeline"}
+DNNKernels = {url = "https://github.com/SimonDanisch/MantleToolbox.jl", rev = "main", subdir = "DNNKernels"}
+GLMakie = {url = "https://github.com/MakieOrg/Makie.jl", rev = "sd/breaking-gui", subdir = "GLMakie"}
+Makie = {url = "https://github.com/MakieOrg/Makie.jl", rev = "sd/breaking-gui", subdir = "Makie"}
+Mantle = {url = "https://github.com/SimonDanisch/Mantle.jl", rev = "main", subdir = "Mantle"}
+MantleBLAS = {url = "https://github.com/SimonDanisch/MantleToolbox.jl", rev = "main", subdir = "MantleBLAS"}
+VideoEditor = {path = ".."}

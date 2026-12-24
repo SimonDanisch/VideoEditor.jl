@@ -187,7 +187,7 @@ function restoresceneprogram!(target::ProgramInstance, keep = Set{Tuple{Symbol, 
             setcameravalues!(camera,u.defaults[address])
             continue
         end
-        plot = Makie.findplot(target.scene, name)
+        plot = findplot(target.scene, name)
         plot === nothing && continue
         v = u.defaults[address]
         if key === :translation
@@ -241,7 +241,7 @@ function remembersceneoverride!(src, path)
     nativecamera(targetscene(src.live.target),name)===nothing ||
         (push!(u.touched,(name,:camera));return nothing)
     plots = key in (:translation, :rotation, :scale) ? sceneobjectplots(src, name) :
-            filter(!isnothing, [Makie.findplot(targetscene(src.live.target), name)])
+            filter(!isnothing, [findplot(targetscene(src.live.target), name)])
     for plot in plots
         n = Symbol(Makie.to_value(plot.attributes[:name]))
         push!(u.touched, (n, key))
@@ -288,6 +288,7 @@ function realize(root::SceneProgram, canvas::NTuple{2, Int})
     for name in (:update!, :controls, :activeparams, :sampleparams, :camera, :args)
         haskey(built, name) && error("$(root.entry) returned obsolete procedural hook `$name`; key native Makie plot, camera and light properties instead")
     end
+    nameplots!(built.scene)
     instance = ProgramInstance(built.scene, SceneOverrides(built.scene), -1,
                                get(built, :preview!, nothing), NaN,
                                Dict{Symbol,RecordedTrack}(),

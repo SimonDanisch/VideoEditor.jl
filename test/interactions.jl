@@ -28,11 +28,31 @@ mark!(pl, is...) = (pl.timeline.selection[] =
 # editor edits on the drag, not on the value, so a test that wants an edit has to
 # say it was one. That is what these beats always meant.
 function dragslider!(sl, value)
-    sl.dragging[] = true
-    Makie.set_close_to!(sl, value)
-    sl.dragging[] = false
+    if hasfield(typeof(sl), :dragging)
+        sl.dragging[] = true
+        Makie.set_close_to!(sl, value)
+        sl.dragging[] = false
+    else
+        Makie.set_close_to!(sl, value)
+        sl.user_value[] = sl.value[]
+    end
     return nothing
 end
+
+"""
+The scene a menu draws its options in, and where its coordinates start in the figure:
+Makie 0.25 draws the list in a scene of its own size, before that it was drawn in
+figure pixels.
+"""
+function dropdown(menu)
+    own = hasfield(typeof(menu), :menuscene)
+    sc = own ? menu.menuscene : menu.blockscene.children[end]
+    tr = Makie.translation(sc)[]
+    start = own ? minimum(sc.viewport[]) : Makie.Vec2i(0)
+    return sc, Point2f(start[1] + tr[1], start[2] + tr[2])
+end
+"The scrolling part of a modal."
+modalcontent(modal) = hasfield(typeof(modal), :subfigure) ? modal.subfigure : modal.content
 
 const OWNER = Dict(:brightness => VE.ColorEffect, :contrast => VE.ColorEffect,
                    :saturation => VE.ColorEffect, :temperature => VE.ColorEffect,
@@ -1233,7 +1253,7 @@ end
 
             # …and there is a preset that puts them on the timeline as a clip
             @test VE.buildscene(VE.scenebuild(:captions, (320, 180))).root isa
-                  VE.Makie.SceneSpec
+                  VE.SceneSpec
 
             # …and a transcript is a GUESS, so it must be correctable without
             # re-running the model. `captionindexat` is what the editor asks with
@@ -2130,7 +2150,7 @@ end
             clip = VE.locate(p.sequence, p.playhead[])[1]
             nfx = length(clip.effects)
             menu = p.fxwidgets[:addeffect]
-            optiontexts = menu.blockscene.children[1].plots[2]
+            optiontexts = first(dropdown(menu)).plots[2]
             menu.is_open[] = true; sleep(0.1)
             foreach(c -> ev.unicode_input[] = c, "colq")   # "colq" matches nothing
             @test isempty(optiontexts.text[])
@@ -2155,13 +2175,12 @@ end
             clip = VE.locate(p.sequence, p.playhead[])[1]
             nfx = length(clip.effects)
             menu = p.fxwidgets[:addeffect]
-            menuscene = menu.blockscene.children[end]
             bb = menu.layoutobservables.computedbbox[]
             sleep(0.5)                                    # clear the dblclick window
             press(Point2f(bb.origin .+ bb.widths ./ 2)); release()
             @test menu.is_open[]
+            menuscene, tr = dropdown(menu)
             rects = menuscene.plots[1][1][]
-            tr = Point2f(Makie.translation(menuscene)[][1], Makie.translation(menuscene)[][2])
             # The overlap is REAL — the whole point of the regression. What sits
             # under the dropdown is the filter box now (the compare button moved
             # below it), and the rule is the same: a widget drawn under an open
@@ -3259,12 +3278,14 @@ end
         # doing nothing.
         hb = card.header.layoutobservables.computedbbox[]
         y = hb.origin[2] + hb.widths[2] / 2
-        @test !Makie.over_content(card.header, Point2f(hb.origin[1] - 40, y))
-        eye = p.fxwidgets[Symbol(:fxeye_, fx.id)]
-        eb = eye.layoutobservables.computedbbox[]
-        @test Makie.over_content(card.header,
-                                 Point2f(eb.origin[1] + eb.widths[1] / 2,
-                                         eb.origin[2] + eb.widths[2] / 2))
+        if isdefined(Makie, :over_content)
+            @test !Makie.over_content(card.header, Point2f(hb.origin[1] - 40, y))
+            eye = p.fxwidgets[Symbol(:fxeye_, fx.id)]
+            eb = eye.layoutobservables.computedbbox[]
+            @test Makie.over_content(card.header,
+                                     Point2f(eb.origin[1] + eb.widths[1] / 2,
+                                             eb.origin[2] + eb.widths[2] / 2))
+        end
     finally
         close(p)
     end
@@ -3511,7 +3532,7 @@ end
         # this button 630 px below the bottom of the figure.
         window = Rect2f(p.fig.scene.viewport[])
         @test ctr(go.layoutobservables.computedbbox[]) in window
-        @test widths(w.modal.subfigure.layoutobservables.computedbbox[])[2] <= widths(window)[2]
+        @test widths(modalcontent(w.modal).layoutobservables.computedbbox[])[2] <= widths(window)[2]
 
         # The spinner runs WHILE it renders — watched from before the press, because
         # a bake this short can be over before the click itself returns: on the Mac

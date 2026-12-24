@@ -199,7 +199,7 @@ height even while empty.
 
 An `Auto` row with nothing in it has no determinable size — not zero, *unknown* —
 and one unknown row makes the whole layout unknown, all the way up. In a scrolling
-dock that is invisible until it is fatal: `Subfigure.contentsize` reads the
+dock that is invisible until it is fatal: `ScrollArea.contentsize` reads the
 layout's intrinsic height, an indeterminate layout leaves it at zero, and a panel
 that overflows by a thousand pixels shows no scrollbar. The card stack hit this
 with the row the empty-state labels had been removed from.
@@ -1320,7 +1320,7 @@ stabmode(player::Player) = get!(() -> Ref(:similarity), player.fxwidgets, :stabm
 Fill the Stabilize card: the mode, the action that runs the analysis, what the
 selected clip currently carries, and a way to take it off again. Stabilizing is
 an analysis of a clip, like the loop finder's search, so it lives with the
-tools, not in the effect stack (Simon, 2026-07-27); what it produces (the motion
+tools, not in the effect stack (2026-07-27); what it produces (the motion
 track) still renders as part of the clip like any other effect.
 """
 function stabilizepanel!(ctx::ToolContext)
@@ -1378,7 +1378,7 @@ registereffect!(EffectKind(:stabilize, "Stabilize";
 Fill the Flicker card: run the analysis, see what it changed, dial it back live,
 or take it off. The old flow only staged a section from the effect palette and
 then waited for a second button nobody found — so the honest answer to "did it do
-anything?" was silence (Simon, 2026-07-27).
+anything?" was silence (2026-07-27).
 """
 function flickerpanel!(ctx::ToolContext)
     player = ctx.player

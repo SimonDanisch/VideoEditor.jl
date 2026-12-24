@@ -12,11 +12,11 @@ import VideoEditor as VE
             if args["layer"] == "picture"
                 scene = Scene(;size=canvas,backgroundcolor=:black)
                 cam3d!(scene;center=false)
-                mesh!(scene,Sphere(Point3f(0),0.7f0);color=:steelblue,name=:sphere)
+                mesh!(scene,Sphere(Point3f(0),0.7f0);color=:steelblue,label="sphere")
                 update_cam!(scene,Vec3f(2,2,2),Vec3f(0))
             else
                 scene = Scene(;size=canvas,camera=campixel!,backgroundcolor=RGBAf(0,0,0,0))
-                text!(scene,Point2f(4,8);text=args["text"],fontsize=15,color=:white,name=:label)
+                text!(scene,Point2f(4,8);text=args["text"],fontsize=15,color=:white,label="label")
             end
             return (;scene)
         end

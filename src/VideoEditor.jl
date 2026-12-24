@@ -120,6 +120,7 @@ const INSTALLED = Installed(nothing, nothing, nothing, nothing, nothing, nothing
 # host RGB frame as well as a graph plane.
 const AnyRGBFrame = AbstractMatrix{<:Union{RGB{N0f8}, RGBA{N0f8}}}
 
+include("makiecompat.jl") # one name for what differs between the Makie versions it runs on
 include("framecache.jl")
 include("source.jl")
 include("proxy.jl")

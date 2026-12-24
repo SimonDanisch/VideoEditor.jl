@@ -100,7 +100,7 @@ seek and during playback, while GLMakie's render loop draws the editor
 concurrently. `with_theme` restores by calling `set_theme!()` first, which resets
 to Makie's built-in light default for an instant, and a render landing in that
 window redraws the editor with it:
-press Play, the whole window turns white. Simon found it by reading, not by
+press Play, the whole window turns white. It was found by reading, not by
 reproducing — "wahrscheinlich veränderst du das globale Theme und machst keine
 saubere Trennung", which is exactly what it was.
 
@@ -359,8 +359,8 @@ calls on itself. Anything else is a layout tree and needs a `Figure` to live in,
 and then the block brings its own camera. Neither is a special case of the other
 and neither is a branch.
 """
-function realize(root::Makie.SceneSpec, canvas::NTuple{2, Int})
-    scene = Makie.Scene(root; size = canvas, backgroundcolor = RGBAf(0, 0, 0, 0))
+function realize(root::SceneSpec, canvas::NTuple{2, Int})
+    scene = nameplots!(Makie.Scene(root; size = canvas, backgroundcolor = RGBAf(0, 0, 0, 0)))
     return (scene, scene)
 end
 
@@ -368,7 +368,7 @@ function realize(root, canvas::NTuple{2, Int})
     fig = Makie.Figure(; size = canvas, backgroundcolor = RGBAf(0, 0, 0, 0))
     Makie.plot!(fig, root isa Makie.GridLayoutSpec ? root :
                      Makie.SpecApi.GridLayout([root]))
-    return (fig.scene, fig)
+    return (nameplots!(fig.scene), fig)
 end
 
 """
@@ -406,6 +406,7 @@ function livescene!(live::Union{Nothing, LiveScene}, root, canvas::NTuple{2, Int
     # screen destroys GL objects in a context the editor's own screen shares.
     retired = live === nothing ? Any[] : Any[(live.backend, live.screen)]
     scene, target = realize(root, (W, H))
+    startfromblack!(scene, backend)
     screen = backendscreen(backend, (W, H); opts = opts, scene)
     display(screen, scene)
     return LiveScene(scene, screen, target, (W, H), backendname, root, opts, retired)

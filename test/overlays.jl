@@ -15,7 +15,7 @@ using VideoEditor.Makie
                        (:timecode, (; framerate = 25.0)), (:captions, (;)))
         build = VE.scenebuild(kind, canvas; kw...)
         built = VE.buildscene(build)
-        @test built.root isa Makie.SceneSpec
+        @test built.root isa VE.SceneSpec
         @test length(built.root.plots) == 1
         @test isempty(built.joints)          # a 2-D graphic has no rig
         # pixel space: one unit is one canvas pixel, so the numbers in the card are
@@ -56,8 +56,10 @@ end
     @test top > 0 && bottom == 0
     # … and a LOWER THIRD at the bottom. Two presets, two directions: one of them
     # alone would pass just as happily on a mirrored frame.
-    top, bottom = drawn(:bar)
+    top, bottom = drawn(:bar; color = :white)
     @test bottom > 0 && top == 0
+    # what is translucent mixes with the black canvas, not with a white one
+    @test drawn(:bar; color = :black, opacity = 0.6) == (0, 0)
     VE.emptyengine!(engine)
 end
 

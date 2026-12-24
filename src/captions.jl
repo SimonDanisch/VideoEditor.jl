@@ -1,7 +1,7 @@
 """
 Speech-to-text captions, from `WhisperRunner`.
 
-The fifth JuliaVision model in the editor, and the only one that produces text
+The fifth MantleToolbox model in the editor, and the only one that produces text
 rather than pixels — so it lands as an overlay on the sequence rather than an
 effect on a clip. That is also where it belongs semantically: a caption tracks
 what is being said across the whole timeline, and a cut underneath it changes
@@ -187,7 +187,7 @@ function checknarration(seq::Sequence; tolerance = 0.1)
 end
 
 """
-    captionscene(seq; canvas, y, size) -> Makie.SceneSpec
+    captionscene(seq; canvas, y, size) -> SceneSpec
 
 The transcript as a scene: one text plot whose string comes from the sequence's
 captions at the frame being drawn.
@@ -208,7 +208,7 @@ function captionscene(seq::Sequence; canvas::Tuple{Integer, Integer} = (1920, 10
                                      color = Makie.to_color(:white),
                                      strokecolor = Makie.to_color(:black),
                                      strokewidth = Float32(0.12 * size * H),
-                                     align = (:center, :center), name = :captions))
+                                     align = (:center, :center), label = "captions"))
 end
 
 """

@@ -2,7 +2,7 @@ using Test, Random
 import VideoEditor as VE
 
 @testset "Undo keeps complete effects available to preview observers" begin
-    source = VE.SceneSource(VE.Makie.SpecApi.Scene(); width = 160, height = 120,
+    source = VE.SceneSource(VE.SceneSpec(); width = 160, height = 120,
                             framerate = 24, nframes = 48)
     c = VE.Clip(source)
     VE.addslot!(c, VE.Effect(VE.ColorEffect(brightness = 0.1)))

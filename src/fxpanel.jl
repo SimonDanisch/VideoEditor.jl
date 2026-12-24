@@ -55,7 +55,7 @@ the tool-only cards. Navigation and effect search stay visible; clip controls sc
 function buildfxpanel!(player::Player, gridpos, uicolors)
     outer = GridLayout(gridpos)
     colsize!(outer, 1, Makie.Relative(1.0))
-    fxscroll = Subfigure(outer[4, 1]; scroll_speed = 70, scrollbar_size = 9,
+    fxscroll = ScrollArea(outer[4, 1]; scroll_speed = 70, scrollbar_size = 9,
                          scrollbar_color = (uicolors.background, 0.55),
                          scrollbar_thumb_color = Makie.lerp_oklab(RGBf(Makie.to_color(uicolors.background)),
                                                                   RGBf(1, 1, 1), 0.34),
@@ -171,7 +171,7 @@ function buildfxpanel!(player::Player, gridpos, uicolors)
     # `measurable!`: a row with no content has no determinable height, and one such
     # row makes the whole panel indeterminable. That stretches it to fill the dock
     # (rows share the slack, so a short panel floats in the middle) and leaves
-    # `Subfigure.contentsize` at zero, so a long list gets no scrollbar.
+    # `ScrollArea.contentsize` at zero, so a long list gets no scrollbar.
     #
     # Row 0 as well as row 1: that is where `showemptystate!` puts its labels, and
     # taking them away again left the row behind with nothing in it.
@@ -247,9 +247,9 @@ function showclip!(player::Player, clip::Union{Nothing, Clip} = selectedclip(pla
     end
     showemptystate!(player, clip)
     applyfilter!(player)
-    # Filling or emptying the layout moves `contentsize`, and the Subfigure clamps
+    # Filling or emptying the layout moves `contentsize`, and the ScrollArea clamps
     # the scroll to fit — so a card appearing threw the reader back to the top of
-    # the list. Put it back; the Subfigure re-clamps if the list really did get
+    # the list. Put it back; the ScrollArea re-clamps if the list really did get
     # shorter. Twice, because `contentsize` is recomputed from the layout's bbox
     # and that can land after this call returns.
     panel.scroll.scroll[] = keep
@@ -351,7 +351,7 @@ widget it feeds is deleted and the listener stays on `obs` for the rest of the
 session, recomputing a label for a button that is gone. Every derived widget
 attribute over an observable that outlives the widget goes through this instead,
 and the registration goes wherever that widget's lifetime is written down —
-`blockscene.deregister_callbacks` for a card, [`ParamView`](@ref) for a lane.
+[`listeners`](@ref) of a card, [`ParamView`](@ref) for a lane.
 
 `map` is right where the source dies with the widget (a local Observable, a
 button's own state); it is only the ones reaching up to the player, the effect or
@@ -1047,7 +1047,7 @@ function fxcard!(player::Player, stackgl, row::Integer, clip::Clip, slot::Effect
                 strokecolor = uicolors.border,
                 selectioncolor = uicolors.select,
                 titlecolor = uicolors.text)
-    push!(card.blockscene.deregister_callbacks, selreg)
+    push!(listeners(card), selreg)
     on(_ -> selectfxcard!(player, key), card.headerclicks)
 
     acc = GridLayout(card_accessory(card))
@@ -1071,7 +1071,7 @@ function fxcard!(player::Player, stackgl, row::Integer, clip::Clip, slot::Effect
     # from the flag the RENDER reads, so there is one answer to "is this on".
     eyeglyph, eyereg = derive(e -> e ? "◉" : "○", slot.enabled)
     eyetint, tintreg = derive(e -> e ? uicolors.text : uicolors.text_muted, slot.enabled)
-    append!(card.blockscene.deregister_callbacks, (eyereg, tintreg))
+    append!(listeners(card), (eyereg, tintreg))
     eye = Button(acc[1, 3]; label = eyeglyph, labelcolor = eyetint,
                  width = 22, fontsize = 12, flat...)
     on(eye.clicks) do _           # off keeps the parameters; every render path skips it
@@ -1096,7 +1096,7 @@ function fxcard!(player::Player, stackgl, row::Integer, clip::Clip, slot::Effect
     kind === nothing &&
         (player.fxwidgets[Symbol(:fxlane_, slot.id)] =
              laneeye!(player, acc[1, 1], slot.params, uicolors,
-                      card.blockscene.deregister_callbacks;
+                      listeners(card);
                       width = 20, fontsize = 12, flat...);
          return card, nothing)
     # A card whose action is running says so — the highlight the Tools dock used
@@ -1138,7 +1138,7 @@ function fxcard!(player::Player, stackgl, row::Integer, clip::Clip, slot::Effect
     # the state from before the last click.
     player.fxwidgets[Symbol(:fxlane_, slot.id)] =
         laneeye!(player, acc[1, 1], slot.params, uicolors,
-                 card.blockscene.deregister_callbacks;
+                 listeners(card);
                  width = 20, fontsize = 12, flat...)
     ctx = nothing
     # Slots for every kind on the stack, body or no body: a tool can also build
@@ -1304,8 +1304,7 @@ the curve it came from. Registrations go into `derived`, so they come off with
 the card.
 """
 function wireedit!(player::Player, target, p::Param, sl::Makie.Slider, derived)
-    push!(derived, on(sl.value) do v
-        sl.dragging[] || return nothing        # …not a gesture, just the display
+    push!(derived, onuservalue(sl) do v
         isdriven(p) && !isfollowing(p) && return nothing
         editparam!(player, target, p, v; frame = playheadframe(player, target))
     end)
@@ -1364,7 +1363,7 @@ group's ∿ is accent while it is the solo, the text colour while any of its lan
 are drawn, and muted when none is: pressing it has to say whether it did anything.
 
 `sink` is where the registration goes, i.e. wherever the button's lifetime is
-written down: a card's `deregister_callbacks`, or the form's `derived`.
+written down: the [`listeners`](@ref) of a card, or the form's `derived`.
 """
 function laneeye!(player::Player, gridpos, p::Param, uicolors, sink; kw...)
     tint, reg = derive(v -> v ? paramcolor(p) : uicolors.text_muted, p.visible)
@@ -1536,7 +1535,7 @@ function paramform!(player::Player, pos, target, fx::Effect, uicolors;
     #
     # A flexible widget column alone does not fix it: the form then fills its
     # cell, which is ten pixels wider than the scene that draws it (the card hands
-    # out more than it paints — see the note in `Subfigure`). 73 is what the ∿ and
+    # out more than it paints — see the note in `ScrollArea`). 73 is what the ∿ and
     # the trio measure: 16 + 16 + 22 + 16 plus three 1 px gaps.
     pf = Makie.ParamForm(pos, spec, accessory; labelwidth = labelwidth,
                          widgetwidth = widgetwidth,
@@ -1578,7 +1577,7 @@ function paramform!(player::Player, pos, target, fx::Effect, uicolors;
         showvalue!(ctrl, valueat(p, frame()))
         wireedit!(player, target, p, ctrl, derived)
     end
-    append!(pf.blockscene.deregister_callbacks, derived)
+    append!(listeners(pf), derived)
     return pf
 end
 
@@ -1865,7 +1864,7 @@ function sectionform!(player::Player, gridpos, target, fx::Effect, uicolors;
     if sceneform
         checkrow = GridLayout(filterrow[3, 1])
         activecheck = Checkbox(checkrow[1, 1]; checked = onlyactive, size = 16)
-        push!(parentcard.blockscene.deregister_callbacks, on(activecheck.checked) do checked
+        push!(listeners(parentcard), on(activecheck.checked) do checked
             onlyactive[] == checked || (onlyactive[] = checked)
         end)
         Label(checkrow[1, 2], "Animated parameters only"; halign = :left,
@@ -1914,7 +1913,7 @@ function sectionform!(player::Player, gridpos, target, fx::Effect, uicolors;
         # is the unit you want off the timeline while you work on another one.
         push!(eyes,
               laneeye!(player, card_accessory(card), sec.params, uicolors,
-                       card.blockscene.deregister_callbacks;
+                       listeners(card);
                        width = 18, height = 16, fontsize = 10,
                        buttoncolor = (:transparent, 0.0), strokewidth = 0,
                        cornerradius = 3,
@@ -1954,7 +1953,7 @@ function sectionform!(player::Player, gridpos, target, fx::Effect, uicolors;
         (form === nothing || !card.visible[] || !card.open[] ||
          (parentcard !== nothing && (!parentcard.open[] || !parentcard.visible[]))) && return
         bylabel = Dict(Symbol(chopprefix(p.label, sec.label * " · ")) => wanted(p) for p in sec.params)
-        Makie.filter_fields!(field -> bylabel[field], form)
+        filter_fields!(field -> bylabel[field], form)
     end
 
     function apply()
@@ -1991,7 +1990,7 @@ function sectionform!(player::Player, gridpos, target, fx::Effect, uicolors;
                     syncingpicker[] = false
                 end
             end
-            filter_cards!(stack, cards; compact = true) do card
+            packcards!(stack, cards) do card
                 sec = secs[findfirst(c -> c === card, cards)::Int]
                 owners = selectednames[]
                 keep = (isempty(owners) || !isempty(q) || get(sec,:name,nothing) in owners) &&
@@ -2018,7 +2017,7 @@ function sectionform!(player::Player, gridpos, target, fx::Effect, uicolors;
     end
     on(_ -> apply(), box.stored_string)
     if sceneform
-        push!(parentcard.blockscene.deregister_callbacks, on(sceneselection(player)) do _
+        push!(listeners(parentcard), on(sceneselection(player)) do _
             target === player.shownclip || return
             # Choosing within Camera/Animation/Light keeps that menu's scope.
             # A pick in the preview instead exposes the object's full inspector.
@@ -2043,15 +2042,15 @@ function sectionform!(player::Player, gridpos, target, fx::Effect, uicolors;
     end
     if sceneform
         for event in (onlyactive, player.edited)
-            push!(parentcard.blockscene.deregister_callbacks, on(event) do _
+            push!(listeners(parentcard), on(event) do _
                 target === player.shownclip && parentcard.open[] && parentcard.visible[] &&
                     (event === onlyactive ? apply() : refreshactivity())
             end)
         end
-        push!(parentcard.blockscene.deregister_callbacks, on(o -> o && apply(), parentcard.open))
-        push!(parentcard.blockscene.deregister_callbacks, on(o -> o && apply(), parentcard.visible))
+        push!(listeners(parentcard), on(o -> o && apply(), parentcard.open))
+        push!(listeners(parentcard), on(o -> o && apply(), parentcard.visible))
         for (i, card) in enumerate(cards)
-            push!(parentcard.blockscene.deregister_callbacks, on(o -> o && applyrows(i), card.open))
+            push!(listeners(parentcard), on(o -> o && applyrows(i), card.open))
         end
     end
     apply()

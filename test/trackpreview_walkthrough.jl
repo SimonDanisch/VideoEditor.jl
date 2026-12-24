@@ -17,7 +17,7 @@ using Main.EditingWalkthroughActions
         using Makie
         function buildscene(canvas,args)
             s=Scene(;size=canvas,camera=cam3d!,backgroundcolor=:navy)
-            box=mesh!(s,Rect3f(Vec3f(-.4),Vec3f(.8));name=:actor,color=:orange)
+            box=mesh!(s,Rect3f(Vec3f(-.4),Vec3f(.8));label="actor",color=:orange)
             update_cam!(s,Vec3f(4,-6,4),Vec3f(0),Vec3f(0,0,1))
             return (scene=s,)
         end

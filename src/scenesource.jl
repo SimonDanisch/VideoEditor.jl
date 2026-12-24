@@ -323,7 +323,7 @@ function applysceneparams!(src::SceneSource, clip::Clip, sf::Integer)
                 push!(camerapaths,p.name)
                 continue
             end
-            plot=Makie.findplot(targetscene(src.live.target),name)
+            plot=findplot(targetscene(src.live.target),name)
             if plot !== nothing && haskey(plot.attributes.inputs,key) && key ∉ (:translation,:rotation,:scale)
                 changes=get!(() -> Dict{Symbol,Any}(),plotchanges,plot)
                 old=get(changes,key,Makie.to_value(plot.attributes[key]))
@@ -365,7 +365,7 @@ function scenevalue(src::SceneSource, path::Symbol)
     else
         src.live === nothing && return nothing
         light = scenelight(targetscene(src.live.target), name)
-        plot = light === nothing ? Makie.findplot(targetscene(src.live.target), name) : nothing
+        plot = light === nothing ? findplot(targetscene(src.live.target), name) : nothing
         if light !== nothing
             hasfield(typeof(light), key) || return nothing
             v = Makie.to_value(getfield(light, key))
@@ -429,8 +429,8 @@ Every named plot in the scene, depth first.
 
 Named only, and that is the contract: a path addresses a plot by its name
 (`"arm_left.rotation"`), and a name is what makes a keyframe survive the scene
-being rebuilt. An unnamed plot is not addressable, so it is not animatable — say
-`name = :something` in the scene code and it becomes so.
+being rebuilt. The name comes from the plot's `label`, or its type without one
+(see [`nameplots!`](@ref)).
 """
 function sceneplots(scene)
     out = Pair{Symbol, Any}[]
@@ -475,7 +475,8 @@ rowkind(::Any) = :none
 # graph inputs. Edit the transformation itself, never its computed result.
 # `:cycled` is an unset input, not an explicit colour. Restoring its computed
 # palette colour would override a material that never requested that colour.
-sceneinputkeys(plot) = filter(k -> k ∉ (:name,:transformation,:dim_conversions,:cycle,
+# `label` is what the plot is called, like `name`.
+sceneinputkeys(plot) = filter(k -> k ∉ (:name,:label,:transformation,:dim_conversions,:cycle,
                                       :model,:transform_func) &&
                                   plot.attributes.inputs[k].value !== :cycled,
                              collect(keys(plot.attributes.inputs)))
@@ -638,7 +639,7 @@ function sceneobjects(src::SceneSource)
     for d in descriptions
         union!(grouped, Symbol.(d["plots"]))
         name = Symbol(first(d["plots"]))
-        plot = Makie.findplot(scene, name)
+        plot = findplot(scene, name)
         plot === nothing && continue
         push!(out, (name = name, plot = plot, label = String(d["label"]),
                     attributes = get(d, "attributes", nothing)))
@@ -655,9 +656,9 @@ function sceneobjectplots(src::SceneSource, name::Symbol)
     scene = targetscene(src.live.target)
     for d in something(objectdescriptions(src), ())
         Symbol(first(d["plots"])) === name || continue
-        return filter(!isnothing, [Makie.findplot(scene, Symbol(n)) for n in d["plots"]])
+        return filter(!isnothing, [findplot(scene, Symbol(n)) for n in d["plots"]])
     end
-    plot = Makie.findplot(scene, name)
+    plot = findplot(scene, name)
     return plot === nothing ? Makie.Plot[] : [plot]
 end
 
@@ -729,7 +730,7 @@ function applyjoints!(src::SceneSource, fx::Effect, sf::Integer)
     src.live === nothing && return nothing
     scene = targetscene(src.live.target)
     for (name, j) in src.joints
-        plot = Makie.findplot(scene, name)
+        plot = findplot(scene, name)
         plot === nothing && continue
         angle = jointnumber(fx, name, :angle, nothing, sf)
         off = Vec3f(ntuple(i -> jointnumber(fx, name, :offset, i, sf), 3))
@@ -793,7 +794,7 @@ function setscenevalue!(src::SceneSource, path, v)
         setscenelight!(scene, name, key, new)
         return true
     end
-    plot = Makie.findplot(targetscene(src.live.target), name)
+    plot = findplot(targetscene(src.live.target), name)
     plot === nothing && return false
     if key in (:translation, :rotation, :scale)
         plots = sceneobjectplots(src, name)

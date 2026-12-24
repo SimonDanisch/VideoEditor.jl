@@ -77,10 +77,21 @@ module EditingWalkthroughActions
     function menurow(menu, value)
         i = findfirst(o -> last(o) == value, M.to_value(menu.options))
         i === nothing && error("menu option not found: $value")
-        sc = menu.blockscene.children[end]
+        sc, origin = dropdown(menu)
         rect = sc.plots[1][1][][i]
+        return M.Point2f(sum(extrema(rect)) ./ 2 .+ origin)
+    end
+    """
+    The scene a menu draws its options in, and where its coordinates start in the
+    figure: Makie 0.25 draws the list in a scene of its own size, before that it was
+    drawn in figure pixels.
+    """
+    function dropdown(menu)
+        own = hasfield(typeof(menu), :menuscene)
+        sc = own ? menu.menuscene : menu.blockscene.children[end]
         tr = M.translation(sc)[]
-        return M.Point2f(sum(extrema(rect)) ./ 2 .+ M.Point2f(tr[1], tr[2]))
+        start = own ? minimum(sc.viewport[]) : M.Vec2i(0)
+        return sc, M.Point2f(start[1] + tr[1], start[2] + tr[2])
     end
     function timelinepos(p, frame; scrub = true)
         ax = p.timeline.axis; lim = ax.finallimits[]; vp = ax.scene.viewport[]

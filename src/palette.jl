@@ -24,7 +24,7 @@ function buildpalette!(player::Player, uicolors)
     listref = Ref{Any}(nothing)
 
     function refresh()
-        listref[] === nothing || Makie.clear!(listref[])
+        listref[] === nothing || droplayout!(listref[])
         gl = GridLayout(rowsgl[1, 1]); listref[] = gl
         hs = hits[]
         if isempty(hs)

@@ -165,7 +165,7 @@ function sourcefromdict(cd::AbstractDict, sources::Dict{String, VideoSource})
     if sd !== nothing
         build = get(sd, "build", nothing)
         built = build === nothing ?
-                plainscene(Makie.SpecApi.Scene(; camera = Makie.cam3d!)) :
+                plainscene(SceneSpec(; camera = Makie.cam3d!)) :
                 buildscene(build)
         return SceneSource(built.root; joints = built.joints, camera = built.camera,
                            build = build,

@@ -36,9 +36,9 @@ module SceneEditingWalkthroughTests
                 using Makie
                 function buildscene(canvas,args)
                     sc=Scene(;size=canvas,camera=cam3d!,backgroundcolor=:black)
-                    body=mesh!(sc,Rect3f(Vec3f(-.5),Vec3f(1));name=:actor,color=:orange)
-                    part=mesh!(sc,Rect3f(Vec3f(.5,-.2,-.2),Vec3f(.4));name=:arm,color=:orange)
-                    other=mesh!(sc,Rect3f(Vec3f(-.5),Vec3f(1));name=:other,color=:dodgerblue)
+                    body=mesh!(sc,Rect3f(Vec3f(-.5),Vec3f(1));label="actor",color=:orange)
+                    part=mesh!(sc,Rect3f(Vec3f(.5,-.2,-.2),Vec3f(.4));label="arm",color=:orange)
+                    other=mesh!(sc,Rect3f(Vec3f(-.5),Vec3f(1));label="other",color=:dodgerblue)
                     translate!(other,2.5,0,0)
                     update_cam!(sc,Vec3f(5,-8,5),Vec3f(1,0,0),Vec3f(0,0,1))
                     Makie.add_input!(body.attributes,:smile,.5)

@@ -485,7 +485,7 @@ function setpreviewlayout!(player, mode)
         colsize!(panes, 1, mode === :scene ? Makie.Fixed(0) : mode === :both ? Makie.Relative(0.4) : Makie.Relative(1))
         colsize!(panes, 2, mode === :film ? Makie.Fixed(0) : mode === :both ? Makie.Relative(0.6) : Makie.Relative(1))
         if view !== nothing
-            Makie.set_content_visible!(player.fxwidgets[:sceneworkspace], mode !== :film)
+            set_content_visible!(player.fxwidgets[:sceneworkspace], mode !== :film)
             view.camera.visible[] = mode !== :film
         end
     end
@@ -591,7 +591,7 @@ function opensceneview!(player::Player; layout = :both)
         view.closed || (syncobjects!(); updatescenehandles!(view))
     end
     push!(
-        fig.scene.deregister_callbacks, on(player.frame) do _
+        listeners(fig.scene), on(player.frame) do _
             view.closed || syncobjects!()
         end
     )
