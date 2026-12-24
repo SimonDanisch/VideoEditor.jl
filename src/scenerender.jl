@@ -179,98 +179,58 @@ Without the flip the whole scene renders upside down: the lego figure hung
 head-down over the birdhouse, and a text preset read "OBEN" as "OBEИ". No test
 caught it, because a flip preserves every pixel count — the scene still drew on
 9238 pixels.
-
-The depth buffer `coverage` reads is in the same orientation, so it is flipped
-here too — the two have to agree pixel for pixel.
 """
 upright(buf::AbstractMatrix) = view(buf, :, size(buf, 2):-1:1)
 
 """
-    coverage(screen) -> Union{Nothing, AbstractMatrix{Bool}}
+    sceneplane(screen, scene; clear, samples, pixel_scale) -> Matrix{PlanePixel}
 
-Which pixels the scene actually drew on — `nothing` when the renderer cannot say.
+The picture of `scene` as a plane: RGBA, premultiplied, transparent where the scene is
+empty, so the tracks below it show through.
 
-An overlay has to be transparent where the scene is empty, or it replaces the
-picture instead of overlaying it: the lego scene over footage changed all 57600
-pixels of a 320x180 frame and the video was gone.
-
-GLMakie cannot answer this from colour. `colorbuffer` stages through a
-`Matrix{RGB{N0f8}}` framecache, so alpha is dropped before the caller sees it,
-and reading the framebuffer's own colour texture gives alpha 0 on every pixel,
-the figure's included. Rendering twice on two background colours does not work
-either — the scene's `backgroundcolor` makes no difference to what comes back
-(measured: black vs white differ in exactly 0 pixels).
-
-The depth buffer does answer it: whatever the far plane still owns was never
-drawn on. Measured against a colour-threshold mask of the same frame the two
-agree on 99.6% of pixels, and where they differ it is the antialiased fringe,
-which depth correctly leaves out.
-
-Dispatch rather than a branch on the backend name: a renderer whose picture
-cannot answer it from colour adds its own method, and the render path above does
-not change. A renderer whose picture carries REAL alpha — a raytracer knows a
-ray that hit nothing — adds nothing at all: `nothing` here lets that alpha
-through to the plane, which is the coverage already.
+A renderer whose picture carries alpha needs nothing more than [`readfilm`](@ref): a
+raytracer knows which rays hit nothing. One that leaves the alpha out adds a method,
+as GLMakie has below.
 """
-coverage(::Any) = nothing
+sceneplane(screen, scene; clear, samples, pixel_scale) =
+    PlanePixel.(readfilm(screen, clear; samples, pixel_scale))
 
 """
-The depth of what was drawn last, read without drawing it again.
-
-`GLMakie.depthbuffer` opens with `render_frame` + `glFinish`: a full second
-redraw of the scene [`readfilm`](@ref) has just drawn, and a blocking wait for
-it — on thread 1, where the editor's own renderloop lives, so nothing else moves
-meanwhile. Two renders and two stalls per scene frame.
-
-Measured on the lego project: playback of that timeline ran at 12.1 fps, the same
-timeline with the scene clip deleted at 32.6 (the renderloop's own 30 Hz ceiling),
-and the scene alone at 11.1, so the scene cost a factor of three by itself.
-
-Everything below is `depthbuffer`'s own tail, from after the render: reading the
-texture without drawing it again. It has to run after `readfilm`, which fills the
-buffer — `liveframe!` does them in that order.
-
-Upright like the film it masks: same bottom-up framebuffer, see [`upright`](@ref).
+GLMakie draws every picture opaque, so the scene is drawn twice, over black and over
+white. Over black it is the premultiplied colour; what white adds is what the scene
+lets through. That holds for translucent plots and the antialiased edge of a line or a
+letter alike.
 """
-function coverage(screen::GLMakie.Screen)
-    GL = GLMakie.GLAbstraction
-    src = GLMakie.get_depth_buffer(GLMakie.display_framebuffer(screen))
-    depth = Matrix{Float32}(undef, size(src))
-    GL.bind(src)
-    GL.glGetTexImage(src.texturetype, 0, GLMakie.ModernGL.GL_DEPTH_COMPONENT,
-                     GLMakie.ModernGL.GL_FLOAT, depth)
-    GL.bind(src, 0)
-    return upright(depth) .< 1.0f0
+function sceneplane(screen::GLMakie.Screen, scene; clear, samples, pixel_scale)
+    scene.clear[] = true
+    # The second read reuses the first one's buffer.
+    scene.backgroundcolor[] = RGBAf(0, 0, 0, 1)
+    plane = PlanePixel.(readfilm(screen, clear; samples, pixel_scale))
+    scene.backgroundcolor[] = RGBAf(1, 1, 1, 1)
+    return throughalpha!(plane, readfilm(screen, clear; samples, pixel_scale))
 end
 
 """
-    withalpha(img, cov) -> Matrix{PlanePixel}
+    throughalpha!(plane, overwhite) -> plane
 
-`img` as a plane: RGBA, PREMULTIPLIED, uncovered wherever `cov` says nothing was
-drawn.
-
-Premultiplied is the plane convention (see `PlanePixel`), and with a boolean
-coverage it costs nothing to honour: an uncovered pixel is zero in every channel.
-Leaving the colour standing under a zero alpha is what "straight" alpha means, and
-a straight plane read by a compositor that assumes premultiplied puts the
-undrawn background back on the screen — measured: 99.99% of a scene's pixels came
-out non-black over the footage, because dropping the alpha left the colour.
-
-`cov === nothing` means the renderer could not tell us, and the honest result is
-then fully covered — a scene that hides the frame is wrong, but inventing a mask
-from colour would key out the figure's own white parts, which is worse and much
-harder to see. An image that carries its own alpha (a raytracer's, where a miss
-is transparent) simply keeps it: the conversion passes the channels through.
+Fill in the alpha of a picture drawn over black from the same picture drawn over white.
 """
-withalpha(img::AbstractMatrix, ::Nothing) = PlanePixel.(img)
-
-function withalpha(img::AbstractMatrix, cov::AbstractMatrix{Bool})
-    out = Matrix{PlanePixel}(undef, size(img))
-    @inbounds for i in eachindex(img, cov)
-        c = img[i]
-        out[i] = cov[i] ? PlanePixel(red(c), green(c), blue(c), 1) : zero(PlanePixel)
+function throughalpha!(plane::AbstractMatrix{PlanePixel}, overwhite::AbstractMatrix{RGB{N0f8}})
+    axes(plane) == axes(overwhite) || throw(DimensionMismatch("$(size(plane)) and $(size(overwhite))"))
+    steps(c) = (reinterpret(red(c)), reinterpret(green(c)), reinterpret(blue(c)))
+    # Whole 8-bit steps: this runs over every pixel of every frame.
+    @inbounds for y in axes(plane, 2)
+        @simd for x in axes(plane, 1)
+            over = plane[x, y]
+            r, g, b = steps(over)
+            through = sum(Int32, steps(overwhite[x, y])) - sum(Int32, (r, g, b))
+            opacity = clamp(Int32(255) - (through + Int32(1)) ÷ Int32(3), Int32(0), Int32(255)) % UInt8
+            # Rounding must not leave a colour brighter than its alpha.
+            opacity = reinterpret(N0f8, max(opacity, r, g, b))
+            plane[x, y] = PlanePixel(red(over), green(over), blue(over), opacity)
+        end
     end
-    return out
+    return plane
 end
 
 """
@@ -406,7 +366,6 @@ function livescene!(live::Union{Nothing, LiveScene}, root, canvas::NTuple{2, Int
     # screen destroys GL objects in a context the editor's own screen shares.
     retired = live === nothing ? Any[] : Any[(live.backend, live.screen)]
     scene, target = realize(root, (W, H))
-    startfromblack!(scene, backend)
     screen = backendscreen(backend, (W, H); opts = opts, scene)
     display(screen, scene)
     return LiveScene(scene, screen, target, (W, H), backendname, root, opts, retired)
@@ -677,8 +636,7 @@ changes values.
 """
 function liveframe!(live::LiveScene; clear::Bool = true,
                     samples::Union{Nothing, Integer} = nothing, pixel_scale::Real = 1)
-    img = readfilm(live.screen, clear; samples, pixel_scale)
-    return withalpha(img, coverage(live.screen))
+    return sceneplane(live.screen, live.scene; clear, samples, pixel_scale)
 end
 
 # A scene is rendered by `SceneSource`'s pass (scenesource.jl), which holds the

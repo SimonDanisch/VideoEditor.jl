@@ -236,9 +236,6 @@ new frames when the existing animation remains unchanged.
 
 - Preview sound has about 0.1 to 0.2 s of latency (export is sample exact). There are no
   sound effects or crossfades.
-- A scene clip drawn with GLMakie covers the tracks below it completely wherever it draws:
-  a translucent plot does not let the footage through. The clip's opacity effect does,
-  and so does RayMakie.
 
 ## Live scenes and render farms
 

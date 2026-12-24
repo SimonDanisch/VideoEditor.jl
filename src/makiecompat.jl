@@ -196,18 +196,3 @@ else
         return nothing
     end
 end
-
-"""
-    startfromblack!(scene, backend) -> nothing
-
-Let `backend` draw `scene` on black, which is what a premultiplied picture needs.
-GLMakie does so since Makie 0.25; before, it started from white and a translucent plot
-came out too bright. The background itself never shows: see [`coverage`](@ref).
-"""
-function startfromblack!(scene::Makie.Scene, backend::Module)
-    if backend === GLMakie && !isdefined(Makie, :ScrollArea)
-        scene.backgroundcolor[] = RGBAf(0, 0, 0, 1)
-        scene.clear[] = true
-    end
-    return nothing
-end

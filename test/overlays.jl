@@ -58,8 +58,41 @@ end
     # alone would pass just as happily on a mirrored frame.
     top, bottom = drawn(:bar; color = :white)
     @test bottom > 0 && top == 0
-    # what is translucent mixes with the black canvas, not with a white one
-    @test drawn(:bar; color = :black, opacity = 0.6) == (0, 0)
+    VE.emptyengine!(engine)
+end
+
+@testset "a translucent graphic lets the track below through" begin
+    engine = VE.FxEngine(LVP)
+    canvas = (320, 180)
+    footage = VE.VideoSource(testvideo)
+    readers = Dict{String, Any}()
+    function frame(clips...)
+        out = VE.RGBFrame(undef, canvas...)
+        return VE.renderframe!(out, VE.Sequence(VE.Clip[clips...], footage.framerate), 0, readers, engine)
+    end
+    function graphic(kind; kw...)
+        build = VE.scenebuild(kind, canvas; kw...)
+        clip = VE.sceneclip(VE.buildscene(build); build, frames = 10, canvas)
+        clip.track = 2
+        return clip
+    end
+    rgb(c) = Float32[VE.ColorTypes.red(c), VE.ColorTypes.green(c), VE.ColorTypes.blue(c)]
+    below = copy(frame(VE.Clip(footage)))
+    # the lower third is the bottom 18% of the canvas
+    for (color, opacity) in ((:red, 0.6), (:black, 0.6), (:white, 0.25), (:red, 1.0))
+        above = frame(VE.Clip(footage), graphic(:bar; color, opacity))
+        mixed(at) = opacity .* rgb(Makie.to_color(color)) .+ (1 - opacity) .* rgb(below[at...])
+        for at in ((20, 170), (160, 165), (300, 175))
+            @test rgb(above[at...]) ≈ mixed(at) atol = 0.02
+        end
+        @test above[160, 40] == below[160, 40]
+    end
+    # Antialiased edges mix with the footage too: over a white track a white title
+    # must not be seen, and its edges used to be darker than either.
+    white = graphic(:bar; color = :white, opacity = 1.0, height = 1.0)
+    white.track = 1
+    title = frame(white, graphic(:text; text = "OBEN", color = :white))
+    @test all(c -> minimum(rgb(c)) > 0.97, title)
     VE.emptyengine!(engine)
 end
 
